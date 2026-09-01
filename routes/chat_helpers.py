@@ -564,92 +564,29 @@ async def build_chat_context(
 def enrich_metrics_with_cost(metrics: dict, endpoint_url: str = None) -> dict:
     """Fill cost_usd/cost_source (+provider) on a metrics dict.
 
-    Provider-reported cost (OpenRouter usage.cost) wins and is never
-    overwritten; otherwise the layered PriceBook computes it, and an unknown
-    price yields cost_source='unknown' — the UI shows 'unknown', never a guess.
-    Local endpoints are free ('local'). Estimated token counts produce
-    cost_source='estimated'.
+    Thin wrapper — the implementation lives in services/usage/recorder.py so
+    background dispatch sites in src/ can meter their spend without importing
+    from routes/. Behavior here is unchanged.
     """
-    try:
-        from services.pricing import get_price, compute_cost
-        from services.pricing.pricebook import is_local_url
-        from src.llm_core import _detect_provider
-        provider = _detect_provider(endpoint_url or "")
-        metrics.setdefault("provider", provider)
-        if metrics.get("cost_usd") is not None:          # reported — the truth
-            metrics.setdefault("cost_source", "reported")
-            return metrics
-        model = metrics.get("served_model") or metrics.get("model") or ""
-        local = provider == "ollama" or is_local_url(endpoint_url)
-        model_meta = None
-        if not local and endpoint_url:
-            try:
-                from core.database import SessionLocal as _SL, ModelEndpoint as _ME
-                _db = _SL()
-                try:
-                    base = endpoint_url.split("/chat/completions")[0].rstrip("/")
-                    for ep in _db.query(_ME).filter(_ME.model_meta.isnot(None)).all():
-                        if base.startswith((ep.base_url or "").rstrip("/")) or (ep.base_url or "").rstrip("/").startswith(base):
-                            import json as _json
-                            model_meta = (_json.loads(ep.model_meta) or {}).get(model)
-                            if model_meta:
-                                break
-                finally:
-                    _db.close()
-            except Exception:
-                model_meta = None
-        price = get_price(model, model_meta=model_meta, is_local=local)
-        cost = compute_cost(metrics, price, provider)
-        if cost is None:
-            metrics["cost_source"] = "unknown"
-        else:
-            metrics["cost_usd"] = cost
-            src = (price or {}).get("source", "unknown")
-            metrics["cost_source"] = ("estimated" if metrics.get("usage_source") == "estimated" and src not in ("local",) else src)
-    except Exception as e:
-        logger.debug(f"cost enrichment failed: {e}")
-    return metrics
+    from services.usage import enrich_cost
+    return enrich_cost(metrics, endpoint_url)
 
 
 def accumulate_token_usage(session_id: str, metrics: dict, message_id: str = None):
     """Add token counts + cost to the session totals AND write the spend-ledger
-    row (counts + cost only, never content)."""
-    in_t = metrics.get("input_tokens", 0)
-    out_t = metrics.get("output_tokens", 0)
-    if not (in_t or out_t):
-        return
-    db = SessionLocal()
-    try:
-        db_s = db.query(DBSession).filter(DBSession.id == session_id).first()
-        cost = metrics.get("cost_usd")
-        if db_s:
-            db_s.total_input_tokens = (db_s.total_input_tokens or 0) + in_t
-            db_s.total_output_tokens = (db_s.total_output_tokens or 0) + out_t
-            if cost:
-                db_s.total_cost_usd = (db_s.total_cost_usd or 0.0) + float(cost)
-        try:
-            from core.database import UsageLedger
-            db.add(UsageLedger(
-                owner=getattr(db_s, "owner", None) if db_s else None,
-                session_id=session_id,
-                message_id=message_id,
-                provider=metrics.get("provider"),
-                model=metrics.get("served_model") or metrics.get("model"),
-                input_tokens=in_t, output_tokens=out_t,
-                cached_tokens=metrics.get("cached_tokens", 0) or 0,
-                cache_write_tokens=metrics.get("cache_write_tokens", 0) or 0,
-                reasoning_tokens=metrics.get("reasoning_tokens", 0) or 0,
-                cost_usd=(float(cost) if cost is not None else None),
-                cost_source=metrics.get("cost_source"),
-                response_id=metrics.get("response_id"),
-            ))
-        except Exception as le:
-            logger.debug(f"usage ledger write failed: {le}")
-        db.commit()
-    except Exception:
-        db.rollback()
-    finally:
-        db.close()
+    row (counts + cost only, never content).
+
+    Thin wrapper over services.usage.record_generation. Cost enrichment is
+    already done by the chat path before this is called, so it is not repeated
+    (enrich_cost is idempotent, but skipping it avoids a redundant DB lookup).
+    """
+    from services.usage import record_generation
+    record_generation(
+        metrics,
+        session_id=session_id,
+        message_id=message_id,
+        enrich=False,
+    )
 
 
 def _normalize_thinking(text: str) -> str:

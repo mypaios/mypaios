@@ -150,6 +150,25 @@ DEFAULT_SETTINGS = {
     "crew_supervisor_model": "",         # override the planning/synthesis model (blank = auto local-first)
     "crew_coder_model": "",              # override the Coder worker's model (blank = auto-pick a local coding model)
     "crew_cloud_model": "",              # model name used only when crew_allow_cloud and no local resolves
+    # --- Cloud spend (local-first routing + per-run approval) ---
+    # Routing order is always local → free cloud → cheapest paid. Paid cloud is
+    # spent out of an allowance the user tops up, and each paid run is approved
+    # individually rather than against a calendar budget. Defaults are zero on
+    # purpose: out of the box this app spends nothing without an explicit grant.
+    # Enforcement is opt-in. OFF (default) preserves existing behavior exactly:
+    # configured cloud fallbacks still work, they're just ordered local-first.
+    # ON makes the allowance a real gate — paid fallbacks are refused once it's
+    # spent (and refused outright while it's 0). Without this flag, shipping the
+    # gate would have silently disabled every existing cloud fallback chain,
+    # since a fresh install starts at $0.
+    "cloud_spend_enforce": False,
+    "cloud_spend_allowance_usd": 0.0,      # the pot; paid cloud is refused at 0 when enforcing
+    "cloud_spend_auto_approve_usd": 0.0,   # per-run cost below which no confirm is asked (0 = always ask; free/local never ask)
+    "cloud_prefer_free_models": True,      # try $0 ":free" models before any paid one
+    # Unattended runs (scheduled tasks, Mail Guard, background research) have no
+    # human to confirm a spend, so they are local-only until given their own
+    # allowance. This is deliberately separate from the interactive pot.
+    "background_cloud_allowance_usd": 0.0,
     # --- Telegram gateway (talk to Pi from anywhere; OFF by default) ---
     "telegram_enabled": False,
     "telegram_bot_token": "",            # user pastes their own @BotFather token

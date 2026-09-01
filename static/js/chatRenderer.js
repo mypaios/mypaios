@@ -713,8 +713,28 @@ export function isLocalEndpoint(url) {
   return false;
 }
 
-/** Cost for the current turn, returning null (free) for local endpoints. */
-function _billableCost(model, inputTokens, outputTokens) {
+/**
+ * Cost for the current turn. null means "show no cost" (free, or unknown).
+ *
+ * The server is authoritative: it reports provider-billed cost when the
+ * provider gives one (OpenRouter returns exact `usage.cost`), and otherwise
+ * prices the turn through the layered PriceBook (catalog → litellm snapshot →
+ * user overrides). That is strictly better than the MODEL_INFO table below,
+ * which is hand-maintained, ~60 models wide, and knows nothing about any
+ * OpenRouter model — so it previously showed a wrong price or none at all.
+ *
+ * MODEL_INFO stays as a last resort for turns that arrive with no server cost
+ * (old history rows, or a path that didn't enrich). It is deliberately NOT
+ * deleted: it also supplies context-window sizes for the ctx popup.
+ */
+function _billableCost(model, inputTokens, outputTokens, metrics) {
+  const src = metrics && metrics.cost_source;
+  // Local inference is free — show nothing rather than "$0.0000".
+  if (src === 'local') return null;
+  if (metrics && metrics.cost_usd != null) return Number(metrics.cost_usd);
+  // Server couldn't resolve a price. Stay honest and show nothing — the tiny
+  // client table guessing here is how wrong numbers got displayed before.
+  if (src === 'unknown') return null;
   const url = (window.sessionModule && window.sessionModule.getCurrentEndpointUrl)
     ? window.sessionModule.getCurrentEndpointUrl() : null;
   if (isLocalEndpoint(url)) return null;
@@ -1597,7 +1617,7 @@ export function displayMetrics(messageElement, metrics) {
   const isReal = metrics.usage_source === 'real';
   const ctxPct = metrics.context_percent;
   const model = metrics.model || 'Unknown';
-  const cost = _billableCost(model, inputTokens, outputTokens);
+  const cost = _billableCost(model, inputTokens, outputTokens, metrics);
 
   // Nothing useful to show — bail out (only if ALL metrics are missing)
   if (!responseTime && !outputTokens && tps == null && !ctxPct) return;
