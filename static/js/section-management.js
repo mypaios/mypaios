@@ -2,19 +2,51 @@
 // Section Management — collapse/expand + drag reorder
 // ============================================
 
+const GROUPS_KEY = 'paios-sidebar-groups';
+
 /**
- * Sidebar sections are static, always-expanded groups — no collapse/accordion
- * behavior. Kept as a function (rather than inlined at the call site) so the
- * exported name stays stable for callers set up around the old collapse flow.
- * @param {Object} Storage - Storage module (unused now; kept in the signature
- * so existing call sites don't need updating)
+ * Sidebar groups fold when their heading is clicked. The starting state is the
+ * `collapsed` class in index.html; what the user opens or closes is remembered.
+ * @param {Object} Storage - Storage module
  */
 export function initSectionCollapse(Storage) {
-  // Kept for compatibility with callers (icon rail in sidebar-layout.js, and
-  // any other code that expects this global) that call this before scrolling
-  // a section into view. Sections no longer collapse, so there is nothing to
-  // expand — the target section is already visible.
-  window.expandSection = () => {};
+  const saved = Storage.getJSON(GROUPS_KEY, {});
+
+  function setOpen(section, open, { remember = false } = {}) {
+    section.classList.toggle('collapsed', !open);
+    section.querySelector('.section-title')?.setAttribute('aria-expanded', String(open));
+    if (remember) {
+      saved[section.id] = open;
+      Storage.setJSON(GROUPS_KEY, saved);
+    }
+  }
+
+  document.querySelectorAll('#sidebar .section').forEach(section => {
+    const header = section.querySelector('.section-header-flex');
+    const title = header?.querySelector('.section-title');
+    if (!title) return;
+    title.setAttribute('role', 'button');
+    title.tabIndex = 0;
+    setOpen(section, saved[section.id] ?? !section.classList.contains('collapsed'));
+
+    const toggle = () => setOpen(section, section.classList.contains('collapsed'), { remember: true });
+    header.addEventListener('click', (e) => {
+      // Sort and library buttons in the heading keep their own jobs.
+      if (!e.target.closest('button, .dropdown')) toggle();
+    });
+    title.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      toggle();
+    });
+  });
+
+  // Used by the icon rail and by session switching to show a group. This is not
+  // the user's own choice, so it is not remembered.
+  window.expandSection = (id) => {
+    const section = document.getElementById(id);
+    if (section?.classList.contains('section')) setOpen(section, true);
+  };
 }
 
 /**

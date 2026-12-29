@@ -2336,7 +2336,7 @@ async function _cmdDemo(args, ctx) {
   }
 
   _clearTour();
-  await typewriterReply('MyPaiOS is yours to explore, enjoy the voyage!');
+  await typewriterReply('MyPaiOS is yours to explore. Enjoy!');
   return true;
 }
 

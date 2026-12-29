@@ -13,6 +13,16 @@ New" changelog.
 ## [Unreleased] - since 2026-07-20
 
 ### Added
+- **Finds Ollama by itself** — on first start, a local Ollama is added and a
+  sensible small model becomes the default. Turn it off with
+  `OLLAMA_AUTODETECT=false`; run it again with "Find my models".
+- **Starter cards** on the empty chat screen: research, ask about a file, work
+  on code, compare models — or set up a model when there is none yet.
+- **Small models** in the Local AI catalog: `granite4:3b` (2.1 GB),
+  `qwen3.5:4b`, `lfm2.5:8b` and `gemma4:e2b`.
+- **Headless** section in the README: the `paios` shell commands and the
+  agent's headless browser. `playwright` is now listed in
+  `requirements-optional.txt`.
 - **Full feature reference** — a standalone page cataloguing all 13 feature
   areas, 51 named capabilities, and 108 individual details, each cited
   against the exact source file and line that implements it
@@ -24,11 +34,20 @@ New" changelog.
   ordinary incrementing build number, not a deliberate original design.
 
 ### Changed
-- **Sidebar navigation flattened** — the 8 sidebar sections (Chats, Models,
-  Tools, Code, Knowledge, Automate, System, App) are now static, always-
-  expanded groups instead of a click-to-open accordion. Nothing is hidden
-  behind a click anymore; removed the collapse chevron and the two separate
-  mechanisms that were forcing sections (particularly Chats) shut on load.
+- **Brand color is teal, red is only for errors** — in dark and light. A saved,
+  untouched default theme moves over; custom themes are left alone.
+- **Sidebar groups fold** — click a heading to open or close it; items sit
+  indented under their heading and the app remembers your choice. Chats and
+  Tools start open. A folded group shows a dot when something inside needs you.
+- Even sidebar rows, readable text on colored buttons, and the π mark on every
+  icon.
+
+### Fixed
+- Activity and Storage crashed on a fresh install (`psutil` was missing from
+  `requirements.txt`).
+- With `LOCALHOST_BYPASS=true`, the page did not know you were signed in.
+- The headless browser gave a misleading error after one failed launch; it now
+  says what to install.
 
 ### Removed
 - All direct dollar-figure comparisons against ChatGPT/Claude/Gemini pricing

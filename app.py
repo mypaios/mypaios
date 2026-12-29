@@ -260,6 +260,17 @@ if AUTH_ENABLED:
                 return False
         return True
 
+    def _loopback_bypass_user(request: Request):
+        """The user a direct local request acts as under LOCALHOST_BYPASS, else None."""
+        if not (LOCALHOST_BYPASS and _is_trusted_loopback(request)):
+            return None
+        _auth_mgr = getattr(request.app.state, "auth_manager", None) or auth_manager
+        return next(iter(getattr(_auth_mgr, "users", None) or {}), "admin")
+
+    # /api/auth/status is auth-exempt, so it asks here instead of reading
+    # request.state. Reporting only: access is still decided by the middleware.
+    app.state.loopback_bypass_user = _loopback_bypass_user
+
     class AuthMiddleware(BaseHTTPMiddleware):
         async def dispatch(self, request: Request, call_next):
             path = request.url.path
@@ -292,11 +303,8 @@ if AUTH_ENABLED:
             # _is_trusted_loopback so LOCALHOST_BYPASS can't be abused over a
             # Cloudflare tunnel / reverse proxy. Keep LOCALHOST_BYPASS=false for
             # network-exposed deployments regardless.
-            if LOCALHOST_BYPASS and _is_trusted_loopback(request):
-                _auth_mgr = getattr(request.app.state, "auth_manager", None) or auth_manager
-                _user = "admin"
-                if _auth_mgr and getattr(_auth_mgr, "users", {}):
-                    _user = next(iter(_auth_mgr.users.keys()))
+            _user = _loopback_bypass_user(request)
+            if _user:
                 request.state.current_user = _user
                 request.state.api_token = False
                 return await call_next(request)
@@ -958,19 +966,9 @@ async def readiness_check() -> JSONResponse:
 
 @app.get("/api/runtime")
 async def runtime_info() -> Dict[str, object]:
-    in_docker = os.path.exists("/.dockerenv")
-    if not in_docker:
-        try:
-            with open("/proc/1/cgroup", "r", encoding="utf-8", errors="ignore") as fh:
-                cg = fh.read()
-            in_docker = any(marker in cg for marker in ("docker", "containerd", "kubepods"))
-        except Exception:
-            in_docker = False
-    ollama_url = (
-        os.getenv("OLLAMA_BASE_URL")
-        or os.getenv("OLLAMA_URL")
-        or ("http://host.docker.internal:11434/v1" if in_docker else "http://127.0.0.1:11434/v1")
-    )
+    from src.ollama_autodetect import default_ollama_url, running_in_docker
+    in_docker = running_in_docker()
+    ollama_url = default_ollama_url()
     return {
         "in_docker": in_docker,
         "ollama_base_url": ollama_url,
@@ -1024,6 +1022,14 @@ async def _startup_event():
         _startup_tasks.append(start_bg_monitor())
     except Exception as _e:
         logger.warning("Failed to start background-job monitor: %s", _e)
+    # First launch with Ollama already running: make its models usable right away.
+    async def _startup_ollama():
+        try:
+            from src.ollama_autodetect import register_local_ollama
+            await asyncio.to_thread(register_local_ollama, True)
+        except Exception as e:
+            logger.warning(f"Ollama auto-detect failed (non-critical): {type(e).__name__}: {e}")
+    _startup_tasks.append(asyncio.create_task(_startup_ollama()))
     # MCP servers can be slow or blocked by local tooling. Connect them after
     # the web server is accepting traffic instead of delaying the whole UI.
     async def _startup_mcp_connections():

@@ -114,7 +114,7 @@ async function _tplInit() {
     cats.forEach((c) => {
       const b = document.createElement('button');
       b.className = 'admin-btn-sm';
-      b.style.cssText = 'font-size:11px;' + (c === _tplCat ? 'font-weight:700;border-color:var(--accent,var(--red,#FF5758));' : 'opacity:.75;');
+      b.style.cssText = 'font-size:11px;' + (c === _tplCat ? 'font-weight:700;border-color:var(--accent,var(--red,#14D4BE));' : 'opacity:.75;');
       b.textContent = c;
       b.addEventListener('click', () => { _tplCat = c; _tplInit(); });
       catBox.appendChild(b);

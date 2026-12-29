@@ -773,7 +773,7 @@ function _renderList() {
     }
     if (task.last_run_status) {
       const isErr = task.last_run_status === 'error';
-      const color = isErr ? 'var(--red,#e06c75)' : 'var(--green,#50fa7b)';
+      const color = isErr ? 'var(--color-error, #ff4444)' : 'var(--green,#50fa7b)';
       const result = (task.last_run_result || '').trim();
       const prev = result.length > 200 ? result.slice(0, 200) + '…' : result;
       const lr = document.createElement('div');

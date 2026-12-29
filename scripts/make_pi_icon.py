@@ -2,17 +2,19 @@
 """Generate the PiAOS "π" brand icon (the 'Pi' mark, as in 3.14…).
 
 Draws a rounded-square tile with a dark PiAOS gradient background and a
-geometric π glyph in PiAOS Red — no font dependency, crisp at every size.
+geometric π glyph in the MyPaiOS colors — no font dependency, crisp at every size.
 Outputs PWA icons, the Electron/Dock PNG, and a macOS .icns.
 
-Brand: PiAOS Red #FF5758 · Dark Gray Blue #2E333D (palette.md).
+Brand: crossbar teal→sky, left leg violet, right leg pink, amber spark. No red.
 """
 import os
 import subprocess
 from PIL import Image, ImageDraw
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RED = (255, 87, 88)          # PiAOS Red #FF5758
+TEAL, SKY = (20, 212, 190), (56, 186, 245)      # #14D4BE → #38BAF5
+VIOLET, PINK = (144, 102, 245), (240, 64, 181)  # #9066F5 · #F040B5
+AMBER = (245, 166, 35)                          # #F5A623
 BG_TOP = (46, 51, 61)        # Dark Gray Blue #2E333D
 BG_BOT = (20, 23, 29)        # darker foot of the gradient
 SS = 4                       # supersample factor for smooth edges
@@ -39,12 +41,20 @@ def make_icon(size, bg=True):
 
     d = ImageDraw.Draw(img)
     # π geometry as fractions of S (centered, optically balanced)
-    # top bar
-    _rrect(d, 0.15 * S, 0.30 * S, 0.85 * S, 0.405 * S, 0.0525 * S, RED)
-    # left leg
-    _rrect(d, 0.265 * S, 0.37 * S, 0.375 * S, 0.745 * S, 0.055 * S, RED)
-    # right leg
-    _rrect(d, 0.625 * S, 0.37 * S, 0.735 * S, 0.745 * S, 0.055 * S, RED)
+    # legs first, so the crossbar sits on top of them
+    _rrect(d, 0.27 * S, 0.36 * S, 0.395 * S, 0.78 * S, 0.0625 * S, VIOLET)
+    _rrect(d, 0.605 * S, 0.36 * S, 0.73 * S, 0.78 * S, 0.0625 * S, PINK)
+    # crossbar, teal → sky
+    x0, x1, y0, y1 = int(0.16 * S), int(0.84 * S), int(0.32 * S), int(0.445 * S)
+    bar = Image.new("RGB", (x1 - x0, 1))
+    for x in range(x1 - x0):
+        t = x / (x1 - x0 - 1)
+        bar.putpixel((x, 0), tuple(int(TEAL[i] + (SKY[i] - TEAL[i]) * t) for i in range(3)))
+    bar_mask = Image.new("L", (x1 - x0, y1 - y0), 0)
+    _rrect(ImageDraw.Draw(bar_mask), 0, 0, x1 - x0 - 1, y1 - y0 - 1, (y1 - y0) // 2, 255)
+    img.paste(bar.resize((x1 - x0, y1 - y0)), (x0, y0), bar_mask)
+    # spark
+    d.ellipse([0.45 * S, 0.14 * S, 0.55 * S, 0.24 * S], fill=AMBER)
 
     return img.resize((size, size), Image.LANCZOS)
 

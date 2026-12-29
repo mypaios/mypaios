@@ -173,6 +173,13 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
         token = request.cookies.get(SESSION_COOKIE)
         result = auth_manager.status(token)
         result["signup_enabled"] = auth_manager.signup_enabled
+        # Under LOCALHOST_BYPASS there is no session cookie, but the request does
+        # act as a real user. Say so, or the UI tells the owner to "ask an admin".
+        if not result.get("username"):
+            bypass_user = getattr(request.app.state, "loopback_bypass_user", None)
+            user = bypass_user(request) if bypass_user else None
+            if user:
+                result.update(authenticated=True, username=user, is_admin=auth_manager.is_admin(user))
         # Include the caller's effective privileges so the frontend can
         # hide / dim UI controls the user isn't allowed to use. Admins get
         # ADMIN_PRIVILEGES (everything on), regular users get their stored

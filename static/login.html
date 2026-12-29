@@ -90,7 +90,7 @@
      of the app instead of a different greys+offwhite scheme. */
   :root {
     --bg: #2E333D; --fg: #EDF3F7; --panel: #21252C; --border: #3D547B;
-    --red: #FF5758; --green: #50fa7b;
+    --red: #14D4BE; --green: #50fa7b;
     --bg-effect-intensity: 1;
   }
   /* Background patterns — mirrors static/style.css "Background Patterns"
@@ -134,13 +134,7 @@
     font-family: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 2rem; font-weight: 800;
     letter-spacing: 0.04em;
-    /* Same gradient as the main app's welcome-screen "MyPaiOS" title
-       (static/style.css #welcome-screen .welcome-name) so the brand
-       wordmark is consistent across login + first-launch screens. */
-    background: linear-gradient(135deg, var(--brand-color, var(--red)), color-mix(in srgb, var(--brand-color, var(--red)) 60%, var(--fg)));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: var(--fg);  /* "MyP" stays plain; .wordmark colors the rest */
   }
   .setup-note { color: color-mix(in srgb, var(--fg) 60%, transparent); font-size: 0.8rem; margin-bottom: 1rem; text-align: center; }
   label { display: block; font-size: 0.85rem; margin-bottom: 0.3rem; color: color-mix(in srgb, var(--fg) 65%, transparent); }
@@ -169,12 +163,12 @@
        the button's total height the same as 0.7rem all-around. */
     padding: calc(0.7rem + 1px) 0.7rem calc(0.7rem - 1px);
     border: none; border-radius: 6px;
-    /* Darken the brand red slightly so #fff label text clears the WCAG AA
-       4.5:1 contrast threshold (plain --red #e06c75 only reaches ~3.2:1). */
-    background: color-mix(in srgb, var(--red) 78%, #000); color: #fff; font-size: 1rem; cursor: pointer;
+    /* Darken the accent so #fff label text clears the WCAG AA 4.5:1
+       contrast threshold (plain teal #14D4BE only reaches ~1.9:1). */
+    background: color-mix(in srgb, var(--red) 50%, #000); color: #fff; font-size: 1rem; cursor: pointer;
     font-weight: 600; font-family: 'Fira Code', monospace;
   }
-  button:hover { background: color-mix(in srgb, var(--red) 66%, black); }
+  button:hover { background: color-mix(in srgb, var(--red) 42%, black); }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
   .error { color: #e55; font-size: 0.85rem; margin-bottom: 0.75rem; display: none; }
   .toggle { text-align: center; margin-top: calc(1rem + 4px); font-size: 0.85rem; color: color-mix(in srgb, var(--fg) 50%, transparent); }
@@ -245,12 +239,16 @@
     vertical-align: -3px;
   }
   @keyframes login-spin { to { transform: rotate(360deg); } }
+  .wordmark i { font-style: normal; }
+  .wordmark { -webkit-text-fill-color: var(--fg); }
+  .wm-a { -webkit-text-fill-color: #14D4BE; } .wm-i { -webkit-text-fill-color: #38BAF5; }
+  .wm-o { -webkit-text-fill-color: #9066F5; } .wm-s { -webkit-text-fill-color: #F040B5; }
 </style>
 </head>
 <body>
 <main class="card">
   <h1 class="logo">
-    <svg class="logo-boat" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="4.8" y="9.6" width="22.4" height="3.2" rx="1.6" fill="currentColor"/><rect x="8.5" y="11.8" width="3.5" height="11.9" rx="1.6" fill="currentColor"/><rect x="20" y="11.8" width="3.5" height="11.9" rx="1.6" fill="currentColor"/></svg><span>MyPaiOS</span>
+    <svg class="logo-boat" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="lg-r1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#14D4BE"/><stop offset="1" stop-color="#38BAF5"/></linearGradient><linearGradient id="lg-r2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9066F5"/><stop offset="1" stop-color="#F040B5"/></linearGradient><linearGradient id="lg-bar" x1="16" y1="21" x2="44" y2="21" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#14D4BE"/><stop offset="1" stop-color="#38BAF5"/></linearGradient></defs><ellipse cx="32" cy="34" rx="26" ry="10.5" transform="rotate(-24 32 34)" fill="none" stroke="url(#lg-r1)" stroke-width="2.2" opacity="0.45"/><ellipse cx="32" cy="34" rx="26" ry="10.5" transform="rotate(24 32 34)" fill="none" stroke="url(#lg-r2)" stroke-width="2.2" opacity="0.45"/><path d="M16 21 H44" fill="none" stroke="url(#lg-bar)" stroke-width="8" stroke-linecap="round"/><path d="M24 21 V45" fill="none" stroke="#9066F5" stroke-width="8" stroke-linecap="round"/><path d="M38 21 V40 Q38 46 43.5 46" fill="none" stroke="#F040B5" stroke-width="8" stroke-linecap="round"/><circle cx="32" cy="9" r="4" fill="#F5A623"/></svg><span><span class="wordmark">MyP<i class="wm-a">a</i><i class="wm-i">i</i><i class="wm-o">O</i><i class="wm-s">S</i></span></span>
   </h1>
   <p class="setup-note" id="setupNote" style="display:none"></p>
 

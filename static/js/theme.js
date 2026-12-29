@@ -9,8 +9,8 @@ import { makeWindowDraggable } from './windowDrag.js';
 import { snapModalToZone } from './tileManager.js';
 
 export const THEMES = {
-  dark:       { bg:'#2E333D', fg:'#EDF3F7', panel:'#21252C', border:'#3D547B', red:'#FF5758' },
-  light:      { bg:'#F5FAFD', fg:'#2E333D', panel:'#FFFFFF', border:'#D9D9D9', red:'#FF5758' },
+  dark:       { bg:'#2E333D', fg:'#EDF3F7', panel:'#21252C', border:'#3D547B', red:'#14D4BE' },
+  light:      { bg:'#F5FAFD', fg:'#2E333D', panel:'#FFFFFF', border:'#D9D9D9', red:'#0B8A75' },
   midnight:   { bg:'#0d1117', fg:'#c9d1d9', panel:'#161b22', border:'#30363d', red:'#f85149' },
   paper:      { bg:'#faf8f5', fg:'#3b3836', panel:'#ffffff', border:'#d5d0c8', red:'#c5ac4a' },
   // Spicy / fun themes
@@ -181,7 +181,7 @@ function hslToHex(h, s, l) {
 function deriveSyntaxColors(colors) {
   const [fgH, fgS, fgL] = hexToHSL(colors.fg);
   const [bgH, bgS, bgL] = hexToHSL(colors.bg);
-  const [redH, redS, redL] = hexToHSL(colors.red || '#e06c75');
+  const [redH, redS, redL] = hexToHSL(colors.red || '#14D4BE');
   const isDark = bgL < 50;
   const codeBgL = isDark ? Math.max(bgL - 4, 0) : Math.min(bgL + 4, 100);
   return {
@@ -218,7 +218,7 @@ const ADV_KEYS = [
 
 function computeAdvancedDefaults(colors) {
   const syn = deriveSyntaxColors(colors);
-  const red = colors.red || '#e06c75';
+  const red = colors.red || '#14D4BE';
   return {
     userBubbleBg: colors.bg,
     aiBubbleBg: colors.panel,
@@ -273,13 +273,27 @@ function generateHarmonyColors(accentHex, harmonyType, mode) {
   };
 }
 
+// Label color that stays readable on a solid accent button.
+export function textOnAccent(hex) {
+  const { r, g, b } = hexToRgb(hex) || { r: 0, g: 0, b: 0 };
+  const lin = [r, g, b].map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.3 ? '#07201d' : '#fff';
+}
+
 export function applyColors(colors) {
   const s = document.documentElement.style;
   s.setProperty('--bg', colors.bg);
   s.setProperty('--fg', colors.fg);
   s.setProperty('--panel', colors.panel);
   s.setProperty('--border', colors.border);
-  if (colors.red) s.setProperty('--red', colors.red);
+  if (colors.red) {
+    s.setProperty('--red', colors.red);
+    s.setProperty('--on-accent', textOnAccent(colors.red));
+    // The four-color wordmark belongs to the MyPaiOS themes; every other theme
+    // keeps its own brand color.
+    const own = [THEMES.dark.red, THEMES.light.red].includes(colors.red) && !(colors.advanced || {}).brandColor;
+    document.documentElement.classList.toggle('theme-brand', !own);
+  }
 
   // Secondary surfaces + muted text, derived from THIS theme's own colors so
   // they adapt to every theme (light, dark, custom). Many JS-built panels
@@ -318,7 +332,7 @@ export function applyColors(colors) {
   }
 
   // Update favicon to match theme accent color
-  _updateFavicon(colors.red || '#e06c75');
+  _updateFavicon(colors.red || '#14D4BE');
 }
 
 // Per-route SVG shape registry — kept in sync with the inline favicon
@@ -366,7 +380,7 @@ function _updateFavicon(fg) {
   if (routeShape) {
     svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>${routeShape.split('__C__').join(fg)}</svg>`;
   } else {
-    svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 4L16 22L6 22Z' fill='${fg}'/><path d='M16 8L16 22L24 22Z' fill='${fg}' opacity='0.6'/><path d='M4 24Q10 20 16 24Q22 28 28 24' stroke='${fg}' stroke-width='2.5' fill='none' stroke-linecap='round'/></svg>`;
+    svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M12 18H50' stroke='#14D4BE' stroke-width='10' stroke-linecap='round'/><path d='M22 18V52' stroke='#9066F5' stroke-width='10' stroke-linecap='round'/><path d='M42 18V44Q42 52 50 52' fill='none' stroke='#F040B5' stroke-width='10' stroke-linecap='round'/></svg>";
   }
   const href = 'data:image/svg+xml,' + encodeURIComponent(svg);
   let link = document.querySelector("link[rel='icon']");
@@ -517,6 +531,13 @@ export function getSaved() {
   if (obj && obj.name === 'chatgpt') obj.name = 'gpt';
   // Migration: 'sakura' preset was renamed to 'ume'
   if (obj && obj.name === 'sakura') obj.name = 'ume';
+  // Migration: the built-in dark/light accent moved from red to MyPaiOS teal.
+  // Only untouched presets change; any color the owner picked is kept.
+  if (obj && (obj.name === 'dark' || obj.name === 'light') && obj.colors
+      && String(obj.colors.red).toUpperCase() === '#FF5758') {
+    obj.colors.red = THEMES[obj.name].red;
+    Storage.setJSON(LS_KEY, obj);
+  }
   return obj;
 }
 
@@ -1281,7 +1302,7 @@ export function initThemeUI() {
   // Keep the hex display chip in sync with whatever the picker reports.
   const _harmonyHex = document.getElementById('harmony-accent-hex');
   if (harmonyAccentEl && _harmonyHex) {
-    _harmonyHex.textContent = harmonyAccentEl.value || '#e06c75';
+    _harmonyHex.textContent = harmonyAccentEl.value || '#14D4BE';
     harmonyAccentEl.addEventListener('input', () => {
       _harmonyHex.textContent = harmonyAccentEl.value;
     });

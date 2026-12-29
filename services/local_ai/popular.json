@@ -120,6 +120,38 @@
     ]
   },
   {
+    "name": "granite4",
+    "blurb": "IBM, small and good at calling tools \u2014 3B is a 2.1 GB download",
+    "coding": false,
+    "tags": [
+      "3b"
+    ]
+  },
+  {
+    "name": "lfm2.5",
+    "blurb": "Liquid AI, fast for its size",
+    "coding": false,
+    "tags": [
+      "8b"
+    ]
+  },
+  {
+    "name": "qwen3.5",
+    "blurb": "Qwen's newer small models",
+    "coding": false,
+    "tags": [
+      "4b"
+    ]
+  },
+  {
+    "name": "gemma4",
+    "blurb": "Google's newer small model",
+    "coding": false,
+    "tags": [
+      "e2b"
+    ]
+  },
+  {
     "name": "llama3.3",
     "blurb": "Meta Llama 3.3, strong 70B general",
     "coding": false,
