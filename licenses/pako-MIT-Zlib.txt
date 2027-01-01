@@ -1,6 +1,6 @@
 pako — https://github.com/nodeca/pako
 Bundled inside: static/lib/docx.umd.min.js and
-                static/lib/mammoth.browser.min.js
+                static/lib/mammoth.browser.js
 (pulled in by JSZip for DEFLATE/zlib compression; minification stripped its
 notices, so they are reproduced here.)
 

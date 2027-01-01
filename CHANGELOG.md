@@ -29,6 +29,7 @@ New" changelog.
   shell command in between. Remote host names are checked more strictly.
 - Scripts from a public CDN are pinned by version and checksum. The image
   helper servers accept calls from this computer only.
+- Word import uses mammoth 1.13.1 (was 1.8.0), in readable form.
 - Updated `mcp`, Electron and the desktop build tools to versions without known
   security reports.
 

@@ -1,6 +1,6 @@
 JSZip v3.10.1 — https://github.com/Stuk/jszip
 Bundled inside: static/lib/docx.umd.min.js and
-                static/lib/mammoth.browser.min.js
+                static/lib/mammoth.browser.js
 (both bundles statically include JSZip; minification stripped its notices,
 so they are reproduced here. Version confirmed from the string
 `version = "3.10.1"` inside the vendored bundles.)

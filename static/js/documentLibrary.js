@@ -1377,7 +1377,7 @@ let _libraryArchivedView = false;   // Documents tab showing archived docs?
     if (window.mammoth) return (_mammothReady = Promise.resolve());
     _mammothReady = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = '/static/lib/mammoth.browser.min.js';
+      s.src = '/static/lib/mammoth.browser.js';
       s.onload = resolve;
       s.onerror = () => reject(new Error('Failed to load DOCX library'));
       document.head.appendChild(s);
