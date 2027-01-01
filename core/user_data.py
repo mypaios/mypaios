@@ -109,6 +109,7 @@ def _delete_personal_documents(username: str, others, index) -> None:
 
 def erase_user_data(username: str, heir: str, *, others=(), sessions=None, memories=None, memory_index=None, uploads=None, documents=None) -> list:
     """Erase all data of `username`. Returns the parts that failed (empty = all gone)."""
+    from services import user_activity_log
     from src.generated_images import GENERATED_IMAGE_DIR
 
     username = username.strip().lower()
@@ -141,6 +142,7 @@ def erase_user_data(username: str, heir: str, *, others=(), sessions=None, memor
         ("database", rows), ("mail", lambda: _delete_side_databases(username)), ("memories", memory),
         ("uploads", files), ("documents", lambda: _delete_personal_documents(username, others, documents)),
         ("research", lambda: _delete_research(username)), ("preferences", lambda: _delete_prefs(username)),
+        ("activity log", lambda: user_activity_log.clear_logs(viewer=username, is_admin=False)),
     ):
         try:
             step()

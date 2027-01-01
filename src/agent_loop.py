@@ -850,8 +850,8 @@ def _build_system_prompt(
         _inject_style = any(tok in _last_user_text for tok in ("email", "mail", "reply", "send", "inbox"))
     if _inject_style:
         try:
-            from src.settings import load_settings as _load_settings
-            _style = (_load_settings().get("email_writing_style", "") or "").strip()
+            from services import writing_style
+            _style = writing_style.get(owner).strip()
             if _style:
                 agent_prompt += (
                     "\n\n📧 EMAIL WRITING STYLE AND IDENTITY — FOLLOW FOR ANY EMAIL DRAFT OR SEND:\n"

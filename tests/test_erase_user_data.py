@@ -33,6 +33,7 @@ def test_only_the_deleted_person_is_erased(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "SessionLocal", sessionmaker(bind=engine))
     monkeypatch.setattr(database, "DATABASE_URL", f"sqlite:///{tmp_path / 'app.db'}")
     monkeypatch.setattr(user_data, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr("services.user_activity_log._LOG_PATH", str(tmp_path / "activity.jsonl"))
     monkeypatch.setattr(prefs, "PREFS_FILE", str(tmp_path / "prefs.json"))
     monkeypatch.setattr(personal, "UPLOADS_DIR", str(tmp_path / "personal"))
     (tmp_path / "prefs.json").write_text(json.dumps({"_users": {"ann": {"a": 1}, "ben": {"b": 1}}}))

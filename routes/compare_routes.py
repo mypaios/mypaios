@@ -38,6 +38,11 @@ def _owned_endpoint_by_url(db, base_url, owner):
     return owner_filter(q, ModelEndpoint, owner).first()
 
 
+def _is_admin(request: Request, user: str) -> bool:
+    auth_mgr = getattr(request.app.state, "auth_manager", None)
+    return bool(auth_mgr and auth_mgr.is_admin(user))
+
+
 class RecordVoteRequest(BaseModel):
     prompt: str
     models: List[str]
@@ -67,6 +72,16 @@ def setup_compare_routes(session_manager: SessionManager):
         sid_a = str(uuid.uuid4())
         sid_b = str(uuid.uuid4())
         user = getattr(request.state, 'current_user', None)
+
+        # As in a normal chat: only an admin may point the server at any address.
+        if user and not _is_admin(request, user):
+            from src.endpoint_resolver import normalize_base
+            db = SessionLocal()
+            try:
+                if not all(_owned_endpoint_by_url(db, normalize_base(e), user) for e in (endpoint_a, endpoint_b)):
+                    raise HTTPException(403, "Choose a registered model endpoint")
+            finally:
+                db.close()
 
         # Blind mapping: randomly assign left/right
         blind = str(is_blind).lower() == "true"

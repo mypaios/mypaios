@@ -29,6 +29,8 @@ New" changelog.
   shell command in between. Remote host names are checked more strictly.
 - Scripts from a public CDN are pinned by version and checksum. The image
   helper servers accept calls from this computer only.
+- For computers with more than one person: looking at another server over ssh, reading a project folder, coding windows, Mail Guard, the Telegram status and the Codex model commands are for admins only, and a server name can no longer be read as an ssh option. A model comparison needs a saved model address, as a normal chat does.
+- For computers with more than one person: the activity log, the text shown in the Activity panel and the mail writing style are each person's own.
 - Word import uses mammoth 1.13.1 (was 1.8.0), in readable form.
 - Updated `mcp`, Electron and the desktop build tools to versions without known
   security reports.

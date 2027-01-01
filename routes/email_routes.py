@@ -33,6 +33,7 @@ from email.mime.multipart import MIMEMultipart
 from fastapi import APIRouter, Query, UploadFile, File, BackgroundTasks, HTTPException, Depends, Request
 from fastapi.responses import FileResponse
 
+from services import writing_style
 from src.llm_core import llm_call_async
 from src.upload_limits import read_upload_limited
 
@@ -2437,9 +2438,7 @@ def setup_email_routes():
                 return {"success": False, "error": "LLM failed to generate style description"}
 
             # Save to settings
-            settings = _load_settings()
-            settings["email_writing_style"] = style
-            _save_settings(settings)
+            writing_style.put(owner, style)
 
             logger.info("Writing style extracted and saved")
             return {"success": True, "style": style}
@@ -2607,7 +2606,7 @@ def setup_email_routes():
                     logger.warning(f"AI reply cache lookup failed: {e}")
 
             settings = _load_settings()
-            style = settings.get("email_writing_style", "")
+            style = writing_style.get(owner)
 
             # Try session's endpoint first if session_id provided
             url = None
@@ -2809,15 +2808,12 @@ def setup_email_routes():
     @router.get("/style")
     async def get_writing_style(owner: str = Depends(require_user)):
         """Get the current writing style prompt."""
-        settings = _load_settings()
-        return {"style": settings.get("email_writing_style", "")}
+        return {"style": writing_style.get(owner)}
 
     @router.put("/style")
     async def update_writing_style(data: dict, owner: str = Depends(require_user)):
         """Manually update the writing style prompt."""
-        settings = _load_settings()
-        settings["email_writing_style"] = data.get("style", "")
-        _save_settings(settings)
+        writing_style.put(owner, str(data.get("style") or ""))
         return {"success": True}
 
     @router.get("/config")

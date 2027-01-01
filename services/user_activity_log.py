@@ -15,13 +15,14 @@ _lock = threading.Lock()
 _MAX_BYTES = 10_000_000  # 10 MB limit
 _KEEP_LINES = 10000
 
-def log(event_type: str, details: dict) -> None:
+def log(event_type: str, details: dict, owner: str | None = None) -> None:
     """Log an activity event to logs/user-activity.jsonl."""
     try:
         rec = {
             "t": round(time.time(), 3),
             "type": event_type,
-            "details": details
+            "details": details,
+            "owner": owner,
         }
         line = json.dumps(rec, ensure_ascii=False) + "\n"
         with _lock:
@@ -48,8 +49,14 @@ def _trim_logs() -> None:
     except Exception:
         pass
 
-def get_logs(limit: int = 1000) -> list:
-    """Read the last `limit` logs from the log file (newest first)."""
+def _visible(rec: dict, viewer: str | None, is_admin: bool) -> bool:
+    """A person sees their own entries. Entries without a name are the admin's."""
+    owner = rec.get("owner")
+    return owner == viewer if owner else is_admin
+
+
+def get_logs(limit: int = 1000, viewer: str | None = None, is_admin: bool = True) -> list:
+    """Read the last `limit` logs `viewer` may see (newest first). No viewer = all."""
     try:
         with open(_LOG_PATH, "r", encoding="utf-8", errors="ignore") as f:
             lines = f.readlines()
@@ -64,18 +71,56 @@ def get_logs(limit: int = 1000) -> list:
         if not ln:
             continue
         try:
-            out.append(json.loads(ln))
+            rec = json.loads(ln)
         except Exception:
             continue
+        if viewer and not _visible(rec, viewer, is_admin):
+            continue
+        out.append(rec)
         if len(out) >= limit:
             break
     return out
 
-def clear_logs() -> None:
-    """Clear all logged user activities."""
-    try:
-        with _lock:
-            if os.path.exists(_LOG_PATH):
-                os.remove(_LOG_PATH)
-    except Exception:
-        pass
+def clear_logs(viewer: str | None = None, is_admin: bool = True) -> None:
+    """Clear what `viewer` may see. No viewer = everything."""
+    with _lock:
+        if not os.path.exists(_LOG_PATH):
+            return
+        if not viewer:
+            os.remove(_LOG_PATH)
+            return
+        with open(_LOG_PATH, "r", encoding="utf-8", errors="ignore") as f:
+            lines = f.readlines()
+        kept = []
+        for ln in lines:
+            try:
+                if not _visible(json.loads(ln), viewer, is_admin):
+                    kept.append(ln)
+            except ValueError:
+                continue
+        tmp = _LOG_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.writelines(kept)
+        os.replace(tmp, _LOG_PATH)
+
+
+def rename_owner(old: str, new: str) -> None:
+    """A renamed person keeps their entries."""
+    with _lock:
+        if not os.path.exists(_LOG_PATH):
+            return
+        out = []
+        with open(_LOG_PATH, "r", encoding="utf-8", errors="ignore") as f:
+            for ln in f:
+                try:
+                    rec = json.loads(ln)
+                except ValueError:
+                    continue
+                if rec.get("owner") == old:
+                    rec["owner"] = new
+                    ln = json.dumps(rec, ensure_ascii=False) + "\n"
+                out.append(ln)
+        tmp = _LOG_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.writelines(out)
+        os.replace(tmp, _LOG_PATH)

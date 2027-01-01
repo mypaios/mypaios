@@ -19,7 +19,7 @@ def setup_mailguard_routes() -> APIRouter:
     router = APIRouter(prefix="/api/mailguard", tags=["email"])
 
     @router.get("/status")
-    async def get_status(request: Request, owner: str = Depends(require_user)):
+    async def get_status(request: Request, _a: None = Depends(require_admin)):
         from services.mailguard import store
         from services.mailguard.runner import status
         from routes.email_helpers import _list_email_accounts
@@ -40,7 +40,7 @@ def setup_mailguard_routes() -> APIRouter:
 
     # ── rules ──
     @router.get("/rules")
-    async def rules_list(request: Request, owner: str = Depends(require_user)):
+    async def rules_list(request: Request, _a: None = Depends(require_admin)):
         from services.mailguard import store
         return {"rules": store.list_rules()}
 
@@ -71,7 +71,7 @@ def setup_mailguard_routes() -> APIRouter:
                         limit: int = Query(50, le=500),
                         verdict: Optional[str] = Query(None),
                         hours: Optional[float] = Query(None),
-                        owner: str = Depends(require_user)):
+                        _a: None = Depends(require_admin)):
         from services.mailguard import store
         return {"decisions": store.list_decisions(limit=limit, verdict=verdict, since_hours=hours)}
 
@@ -117,7 +117,7 @@ def setup_mailguard_routes() -> APIRouter:
     # ── digest ──
     @router.get("/digest")
     async def digest(request: Request, hours: float = Query(24, le=168),
-                     owner: str = Depends(require_user)):
+                     _a: None = Depends(require_admin)):
         from services.mailguard import store
         st = store.stats(hours)
         urgent = store.list_decisions(limit=20, verdict="urgent", since_hours=hours)

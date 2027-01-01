@@ -1127,7 +1127,7 @@ def setup_chat_routes(
             raises before reaching a mode-specific finally block."""
             from services import activity
             _act = activity.register("chat", None, (message or "")[:60],
-                                     ref=session, cancel=lambda: agent_runs.stop(session))
+                                     ref=session, owner=ctx.user, cancel=lambda: agent_runs.stop(session))
             try:
                 async for chunk in stream_with_save():
                     yield chunk

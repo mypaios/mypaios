@@ -68,7 +68,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                     "status": response.status_code,
                     "path": path[:120],
                     "method": request.method
-                })
+                }, owner=getattr(request.state, "current_user", None))
         except Exception:
             pass
 
