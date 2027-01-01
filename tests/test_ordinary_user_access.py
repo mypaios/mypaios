@@ -21,10 +21,12 @@ def client(monkeypatch, tmp_path):
     from routes.gateway_routes import setup_gateway_routes
     from routes.hwfit_routes import setup_hwfit_routes
     from routes.mailguard_routes import setup_mailguard_routes
+    from routes import video_routes
     from services import user_activity_log
     import services.hwfit.hardware as hardware
 
     monkeypatch.setattr(user_activity_log, "_LOG_PATH", str(tmp_path / "log.jsonl"))
+    monkeypatch.setattr(video_routes, "VIDEO_DIR", tmp_path / "videos")
     seen = []
     monkeypatch.setattr(hardware, "detect_system", lambda **kw: seen.append(kw) or {"ok": True})
 
@@ -37,7 +39,7 @@ def client(monkeypatch, tmp_path):
         return await call_next(request)
 
     for router in (setup_activity_routes(), setup_code_routes(), setup_codex_routes(), setup_gateway_routes(),
-                   setup_hwfit_routes(), setup_mailguard_routes()):
+                   setup_hwfit_routes(), setup_mailguard_routes(), video_routes.setup_video_routes()):
         app.include_router(router)
     c = TestClient(app)
     c.seen = seen
@@ -117,3 +119,20 @@ def test_writing_style_is_each_persons_own(monkeypatch, tmp_path):
     assert writing_style.get("dave") == "short" and writing_style.get("boss") == "old shared style"
     writing_style.put(None, "single user")
     assert writing_style.get(None) == "single user"
+
+
+def test_made_videos_are_each_persons_own(client, tmp_path):
+    from routes import video_routes
+    folder = tmp_path / "videos"
+    for name, owner in (("a", "carol"), ("b", "dave"), ("old", "")):
+        (folder / f"{name}.mp4").write_bytes(b"x")
+        if owner:
+            (folder / f"{name}.owner").write_text(owner)
+    names = lambda who: sorted(v["filename"] for v in client.get("/api/video/library", **_as(who)).json()["videos"])
+    assert names("dave") == ["b.mp4"] and names("carol") == ["a.mp4"] and names("boss") == ["old.mp4"]
+    assert client.get("/api/video/file/a.mp4", **_as("dave")).status_code == 404
+    assert client.get("/api/video/file/a.owner", **_as("carol")).status_code == 404
+    assert client.get("/api/video/file/a.mp4", **_as("carol")).status_code == 200
+    video_routes.rename_owner("carol", "caro")
+    video_routes.delete_owned_by("dave")
+    assert names("caro") == ["a.mp4"] and not (folder / "b.owner").exists()

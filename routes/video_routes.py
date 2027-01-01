@@ -25,6 +25,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from core.database import SessionLocal, ModelEndpoint
+from core.middleware import require_admin
 from src.auth_helpers import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,45 @@ def _safe_name(name: str) -> str:
     return base if base and not base.startswith(".") else ""
 
 
+def _owner_file(video: Path) -> Path:
+    return video.with_suffix(".owner")
+
+
+def _owner_of(video: Path) -> str:
+    try:
+        return _owner_file(video).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _may_see(request: Request, video: Path) -> bool:
+    """A clip belongs to the person who made it. Older clips carry no name: those are the admin's."""
+    user = get_current_user(request)
+    if not user:
+        return True  # sign-in is switched off: one person
+    owner = _owner_of(video)
+    if owner:
+        return owner == user
+    try:
+        require_admin(request)
+        return True
+    except HTTPException:
+        return False
+
+
+def delete_owned_by(username: str) -> None:
+    for video in VIDEO_DIR.glob("*.mp4"):
+        if _owner_of(video).lower() == username.lower():
+            video.unlink(missing_ok=True)
+            _owner_file(video).unlink(missing_ok=True)
+
+
+def rename_owner(old: str, new: str) -> None:
+    for video in VIDEO_DIR.glob("*.mp4"):
+        if _owner_of(video) == old:
+            _owner_file(video).write_text(new, encoding="utf-8")
+
+
 def setup_video_routes() -> APIRouter:
     router = APIRouter(prefix="/api/video", tags=["video"])
     VIDEO_DIR.mkdir(parents=True, exist_ok=True)
@@ -78,7 +118,7 @@ def setup_video_routes() -> APIRouter:
 
     @router.post("/generate")
     async def generate(request: Request, body: VideoRequest):
-        get_current_user(request)
+        user = get_current_user(request)
         if not (body.prompt or "").strip():
             raise HTTPException(400, "Prompt is required")
         ep = _video_endpoint()
@@ -136,6 +176,8 @@ def setup_video_routes() -> APIRouter:
             raise HTTPException(502, "Video endpoint returned no video data")
 
         fname = f"{uuid.uuid4().hex}.mp4"
+        if user:
+            _owner_file(VIDEO_DIR / fname).write_text(user, encoding="utf-8")
         (VIDEO_DIR / fname).write_bytes(video_bytes)
         logger.info("video generated: %s (%d bytes)", fname, len(video_bytes))
         return {"ok": True, "filename": fname, "url": f"/api/video/file/{fname}",
@@ -143,19 +185,19 @@ def setup_video_routes() -> APIRouter:
 
     @router.get("/library")
     async def library(request: Request):
-        get_current_user(request)
         items = []
         for p in sorted(VIDEO_DIR.glob("*.mp4"), key=lambda x: x.stat().st_mtime, reverse=True):
+            if not _may_see(request, p):
+                continue
             items.append({"filename": p.name, "url": f"/api/video/file/{p.name}",
                           "bytes": p.stat().st_size, "mtime": int(p.stat().st_mtime)})
         return {"videos": items}
 
     @router.get("/file/{filename}")
     async def get_file(request: Request, filename: str):
-        get_current_user(request)
         name = _safe_name(filename)
         path = VIDEO_DIR / name
-        if not name or not path.exists():
+        if not name.endswith(".mp4") or not path.is_file() or not _may_see(request, path):
             raise HTTPException(404, "Not found")
         return FileResponse(str(path), media_type="video/mp4")
 

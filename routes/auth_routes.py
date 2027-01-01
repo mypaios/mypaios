@@ -357,9 +357,11 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
             logger.warning("Failed to rename user prefs %s -> %s: %s", old_username, new_username, e)
         try:
             from services import user_activity_log
+            from routes import video_routes
             user_activity_log.rename_owner(old_username, new_username)
+            video_routes.rename_owner(old_username, new_username)
         except Exception as e:
-            logger.warning("Failed to rename activity log owner %s -> %s: %s", old_username, new_username, e)
+            logger.warning("Failed to rename activity log or video owner %s -> %s: %s", old_username, new_username, e)
 
         ok = auth_manager.rename_user(old_username, new_username, user)
         if not ok:
