@@ -12,6 +12,12 @@ New" changelog.
 
 ## [Unreleased] - since 2026-07-20
 
+### Removed
+- **`claude-cli` and `gemini-cli` chat models.** Anthropic does not permit other
+  apps to send requests through Claude plans, and Google restricts other
+  software from using the Gemini CLI sign-in. Use an Anthropic or Gemini API key
+  in Settings → Add Models. `codex-cli` and local models are unchanged.
+
 ### Added
 - **Finds Ollama by itself** — on first start, a local Ollama is added and a
   sensible small model becomes the default. Turn it off with

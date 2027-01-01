@@ -876,14 +876,14 @@ none of them; their licences do not bind this codebase, but they deserve credit:
   notices; Firefox — MPL-2.0; WebKit — BSD / LGPL-2.1) land in your own
   npm/Playwright caches and are not distributed with MyPaiOS. *(The `@latest`
   tag is unpinned.)*
-- Anthropic **Claude Code** (`claude`), OpenAI **Codex CLI** (`codex`) and
-  Google **Gemini CLI** (`gemini`) — shelled out to by
-  `routes/cli_llm_routes.py` for the `claude-cli` / `codex-cli` / `gemini-cli`
-  models, so your own subscription answers the chat. Claude Code is proprietary;
-  Codex CLI and Gemini CLI are Apache-2.0 *(asserted from the upstream projects,
-  not re-verified here)*. MyPaiOS never sees or stores credentials for them —
-  each CLI keeps its own login. **Using a personal subscription as a backend for
-  another application is governed by that vendor's terms**; check yours.
+- OpenAI **Codex CLI** (`codex`) — shelled out to by
+  `routes/cli_llm_routes.py` for the `codex-cli` model, so your own login
+  answers the chat. Apache-2.0 *(asserted from the upstream project, not
+  re-verified here)*. MyPaiOS never sees or stores credentials for it — the CLI
+  keeps its own login. **Using a personal subscription as a backend for another
+  application is governed by that vendor's terms**; check yours. Claude Code and
+  Gemini CLI were offered the same way until December 2026 and were removed
+  because of their vendors' terms; use an API key for both.
 
 ## External services and APIs (your keys, your accounts)
 
