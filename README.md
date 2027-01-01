@@ -422,6 +422,7 @@ MyPaiOS is a self-hosted workspace with powerful local tools: shell access, file
 - Keep ChromaDB, SearXNG, ntfy, Ollama, vLLM, llama.cpp, databases, and raw model/provider APIs internal-only. Expose only the authenticated MyPaiOS web/API entrypoint through your trusted proxy or private access layer.
 - Before publishing a fork, run `git status --short` and confirm no private files from `.env`, `data/`, `logs/`, uploads, backups, or local databases are staged.
 
+See [PRIVACY.md](PRIVACY.md) for what is kept and what can leave your computer.
 See [SECURITY.md](SECURITY.md) for the reporting policy and
 [THREAT_MODEL.md](THREAT_MODEL.md) for the trust boundary.
 
