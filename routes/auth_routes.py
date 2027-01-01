@@ -413,6 +413,11 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
                 invalidator()
         except Exception:
             pass
+        from core.user_data import erase_user_data
+        stores = getattr(request.app.state, "user_stores", None) or {}
+        failed = await asyncio.to_thread(erase_user_data, body.username, user, others=list(auth_manager.users), **stores)
+        if failed:
+            raise HTTPException(500, "The account is gone, but not all data could be erased: " + ", ".join(failed))
         return {"ok": True}
 
     # ---- Feature visibility (admin-managed) ----

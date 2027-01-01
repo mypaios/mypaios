@@ -530,6 +530,7 @@ webhook_manager = WebhookManager(api_key_manager=api_key_manager)
 # ========= INCLUDE ROUTERS =========
 
 # Auth
+app.state.user_stores = {"sessions": session_manager, "memories": memory_manager, "memory_index": memory_vector, "uploads": upload_handler, "documents": rag_manager}
 auth_router = setup_auth_routes(auth_manager)
 app.include_router(auth_router)
 

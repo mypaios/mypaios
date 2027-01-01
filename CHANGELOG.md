@@ -21,6 +21,10 @@ New" changelog.
 - **First password.** An unattended install writes the generated admin password
   to `data/first-login-password.txt` (readable by you only) instead of printing
   it in the log. The file is removed when you change the password.
+- **Removing a user now erases their data too**: chats, documents, notes,
+  calendar, mail summaries, memories, files and settings. Before, it stayed and
+  would have shown up for a new user with the same name.
+- A picture upload has to be a real picture, not only named like one.
 - The Python and shell "Run" button now uses an admin-only endpoint without a
   shell command in between. Remote host names are checked more strictly.
 - Scripts from a public CDN are pinned by version and checksum. The image
