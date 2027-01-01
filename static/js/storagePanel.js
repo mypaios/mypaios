@@ -5,7 +5,7 @@
 let _open = false;
 
 const _el = (id) => document.getElementById(id);
-const _esc = (s) => (s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const _api = (p, o) => fetch(p, Object.assign({ credentials: 'same-origin' }, o || {}));
 const _gb = (n) => (n >= 1000 ? (n / 1000).toFixed(2) + ' TB' : (n >= 10 ? Math.round(n) : n) + ' GB');
 const _pctColor = (p) => p >= 90 ? '#ff5758' : p >= 75 ? '#e0a000' : '#2ecc71';

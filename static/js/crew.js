@@ -16,7 +16,7 @@ let _ctrl = null;
 document.addEventListener('workspace-changed', () => { if (_open) _syncWs(); });
 
 const _el = (id) => document.getElementById(id);
-const _esc = (s) => (s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const _api = (p, o) => fetch(p, Object.assign({ credentials: 'same-origin' }, o || {}));
 const _basename = (p) => (p || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || '';
 

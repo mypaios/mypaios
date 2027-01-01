@@ -12,6 +12,26 @@ New" changelog.
 
 ## [Unreleased] - since 2026-07-20
 
+### Security
+- **Chat and email text can no longer become page code.** The message renderer,
+  the email reply editor, the calendar, notes, gallery, themes and group chat
+  now escape or clean every outside text before it is shown.
+- **Previews opened in their own tab are sandboxed**, so a generated page cannot
+  reach your MyPaiOS data.
+- **First password.** An unattended install writes the generated admin password
+  to `data/first-login-password.txt` (readable by you only) instead of printing
+  it in the log. The file is removed when you change the password.
+- The Python and shell "Run" button now uses an admin-only endpoint without a
+  shell command in between. Remote host names are checked more strictly.
+- Scripts from a public CDN are pinned by version and checksum. The image
+  helper servers accept calls from this computer only.
+- Updated `mcp`, Electron and the desktop build tools to versions without known
+  security reports.
+
+### Fixed
+- The page no longer freezes when another panel is opened while Tasks is still
+  closing.
+
 ### Removed
 - **`claude-cli` and `gemini-cli` chat models.** Anthropic does not permit other
   apps to send requests through Claude plans, and Google restricts other

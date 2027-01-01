@@ -115,9 +115,14 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             # don't execute script, the residual risk is visual-only.
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; "
-                f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
-                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
-                "font-src 'self' https://cdn.jsdelivr.net; "
+                # Exact packages only: jsDelivr serves any GitHub repo and npm
+                # package, so allowing the whole host would allow any script.
+                f"script-src 'self' 'nonce-{nonce}' "
+                "https://cdn.jsdelivr.net/npm/katex@0.16.22/ "
+                "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/ "
+                "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/; "
+                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/katex@0.16.22/; "
+                "font-src 'self' https://cdn.jsdelivr.net/npm/katex@0.16.22/; "
                 "img-src 'self' data: blob:; "
                 "media-src 'self' blob:; "
                 "connect-src 'self'; "

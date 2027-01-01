@@ -16,6 +16,14 @@ MAX_OUTPUT_CHARS = 10_000
 MAX_READ_CHARS = 20_000
 
 
+def _int_or_none(value):
+    """Model-supplied count as an int; anything else becomes None."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def get_mcp_manager():
     from src import agent_tools
     return agent_tools.get_mcp_manager()
@@ -998,7 +1006,7 @@ async def do_manage_tasks(content: str, owner: Optional[str] = None) -> Dict:
                 scheduled_day=args.get("scheduled_day"),
                 trigger_type=trigger_type,
                 trigger_event=args.get("trigger_event"),
-                trigger_count=args.get("trigger_count"),
+                trigger_count=_int_or_none(args.get("trigger_count")),
                 trigger_counter=0,
                 next_run=next_run,
                 status="active",
@@ -1036,7 +1044,7 @@ async def do_manage_tasks(content: str, owner: Optional[str] = None) -> Dict:
                 task.trigger_event = args["trigger_event"]
                 changed.append("trigger_event")
             if args.get("trigger_count") is not None:
-                task.trigger_count = args["trigger_count"]
+                task.trigger_count = _int_or_none(args["trigger_count"])
                 changed.append("trigger_count")
 
             schedule_changed = False

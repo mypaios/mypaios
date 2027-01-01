@@ -613,8 +613,8 @@ export function applyModelColor(roleEl, modelName) {
       popup.className = 'ctx-popup';
       let html = '<div style="font-weight:600;margin-bottom:6px;color:var(--fg);display:flex;align-items:center;gap:6px;">';
       if (logoHtml) html += '<span class="role-provider-logo" style="opacity:0.7">' + logoHtml + '</span>';
-      html += short + '</div>';
-      html += '<div><span class="ctx-label">Model</span> ' + modelName.split('/').pop() + '</div>';
+      html += uiModule.esc(short) + '</div>';
+      html += '<div><span class="ctx-label">Model</span> ' + uiModule.esc(modelName.split('/').pop()) + '</div>';
       // Provider = the serving endpoint, distinct from the model vendor/logo
       // (e.g. the same model via OpenRouter vs Copilot vs Anthropic direct).
       const _epUrl = (window.sessionModule && window.sessionModule.getCurrentEndpointUrl)
@@ -1680,7 +1680,7 @@ export function displayMetrics(messageElement, metrics) {
     popup.className = 'ctx-popup';
     popup.innerHTML = `
       <div style="font-weight:600;margin-bottom:6px;color:var(--fg);">Message Stats</div>
-      <div><span class="ctx-label">Model</span> ${model.split('/').pop()}</div>
+      <div><span class="ctx-label">Model</span> ${uiModule.esc(model.split('/').pop())}</div>
       <div><span class="ctx-label">Input</span> ${inputTokens.toLocaleString()} tokens${isReal ? '' : '~'}</div>
       <div><span class="ctx-label">Output</span> ${outputTokens.toLocaleString()} tokens${isReal ? '' : '~'}</div>
       <div><span class="ctx-label">Total</span> ${totalTok.toLocaleString()} tokens</div>
@@ -1751,7 +1751,7 @@ export function displayMetrics(messageElement, metrics) {
 
       const usedTokens = inputTokens || 0;
       const totalCtx = ctxLen || 0;
-      const modelShort = model.split('/').pop();
+      const modelShort = uiModule.esc(model.split('/').pop());
       const fmtNum = n => n ? n.toLocaleString() : '?';
 
       const popup = document.createElement('div');
@@ -1832,7 +1832,7 @@ export function displayMetrics(messageElement, metrics) {
           } catch (err) {
             clearInterval(waveInterval);
             console.warn('compact failed:', err);
-            compactBody.innerHTML = '<span style="color:var(--red);">Compaction failed: ' + err.message + '</span>';
+            compactBody.innerHTML = '<span style="color:var(--red);">Compaction failed: ' + uiModule.esc(err.message) + '</span>';
           }
         });
       }
@@ -2140,10 +2140,18 @@ export function addMessage(role, content, modelName, metadata) {
     // Style [Doc edit: ...] prefix in user messages
     if (role === 'user') {
       // Match compact format: [Doc edit: line X] instruction
-      b.innerHTML = b.innerHTML.replace(
-        /\[Doc edit: (lines? [\d–\-]+)\]\s*/,
-        '<span class="doc-edit-tag">Doc edit: $1</span> '
-      );
+      const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const m = node.data.match(/\[Doc edit: (lines? [\d–\-]+)\]\s*/);
+        if (!m) continue;
+        const tag = document.createElement('span');
+        tag.className = 'doc-edit-tag';
+        tag.textContent = 'Doc edit: ' + m[1];
+        const rest = node.splitText(m.index);
+        rest.data = ' ' + rest.data.slice(m[0].length);
+        rest.before(tag);
+        break;
+      }
       // Match raw format: "In the document, edit this specific text (line X):\n```\n...\n```\n\nInstruction: ..."
       // After markdown processing this becomes a <p> + <pre><code> block + <p>Instruction: text</p>
       const rawDocMatch = b.innerHTML.match(/In the document, edit this specific text \((lines? [\d–\-]+)\)/);
@@ -2220,7 +2228,7 @@ export function addMessage(role, content, modelName, metadata) {
       // would let an attacker-controlled session JSON inject markup.
       const _renderVariant = (v) => (v && v.raw)
         ? markdownModule.processWithThinking(markdownModule.squashOutsideCode(v.raw))
-        : (v && v.html) || '';
+        : '';
 
       // Show the selected variant's content
       const v = metadata.variants[idx];

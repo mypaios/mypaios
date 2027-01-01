@@ -347,6 +347,12 @@ class AuthManager:
         with self._config_lock:
             self._config["users"][username]["password_hash"] = _hash_password(new_password)
             self._save()
+        if self.users[username].get("is_admin"):
+            # Written by setup.py on an unattended first run; useless from now on.
+            try:
+                os.remove(os.path.join(os.path.dirname(self.auth_path), "first-login-password.txt"))
+            except OSError:
+                pass
         return True
 
     # ------------------------------------------------------------------

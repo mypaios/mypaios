@@ -181,9 +181,11 @@ MyPaiOS at `http://localhost:11434/v1` in Settings.
 ### First run
 
 On first setup, MyPaiOS creates an admin account (`admin` unless
-`PAIOS_ADMIN_USER` is set) and prints a temporary password in the terminal.
-For Docker installs, the same line is in `docker compose logs paios`.
-Use that for the first login, then change it in **Settings**.
+`PAIOS_ADMIN_USER` is set) and asks you for a password. In an unattended setup it makes one and saves it
+in `data/first-login-password.txt`. For Docker installs:
+`docker compose exec paios cat data/first-login-password.txt`.
+Use that for the first login, then change it in **Settings**; the file is then
+removed.
 
 Contributing? See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing, and
 pull request guidelines.

@@ -8,11 +8,12 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import uuid
 import tempfile
 from collections import namedtuple
 from pathlib import Path
-from typing import Dict, Any
+from typing import Any, Dict, Literal
 
 # POSIX-only: `pty`/`fcntl` transitively import `termios`, which does NOT exist
 # on Windows, so importing them unconditionally crashed app startup there
@@ -361,6 +362,46 @@ class ShellExecRequest(BaseModel):
     timeout: int | None = None  # optional override; 0 = no timeout (run until client disconnects)
     use_pty: bool = False       # use pseudo-TTY (for progress bars)
     use_tmux: bool = False      # run in tmux session (survives browser disconnect)
+
+
+class RunCodeRequest(BaseModel):
+    language: Literal["python", "bash"]
+    code: str
+
+
+async def _run_code(language: str, code: str, timeout: int = EXEC_TIMEOUT) -> Dict[str, Any]:
+    """Run a code block from the editor. The code is one argument, never shell text."""
+    if language == "python":
+        argv = [shutil.which("python3") or sys.executable, "-c", code]
+    else:
+        bash = find_bash() or shutil.which("bash")
+        if not bash:
+            return {"stdout": "", "stderr": "bash was not found on this computer", "exit_code": 127}
+        argv = [bash, "-c", code]
+    proc = None
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            *argv,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            cwd=str(Path.home()),
+        )
+        stdout_b, stderr_b = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        return {
+            "stdout": stdout_b.decode(errors="replace")[:MAX_OUTPUT],
+            "stderr": stderr_b.decode(errors="replace")[:MAX_OUTPUT],
+            "exit_code": proc.returncode,
+        }
+    except asyncio.TimeoutError:
+        if proc:
+            try:
+                proc.kill()
+                await proc.wait()
+            except ProcessLookupError:
+                pass
+        return {"stdout": "", "stderr": f"Code timed out after {timeout}s", "exit_code": -1}
+    except Exception as e:
+        return {"stdout": "", "stderr": str(e), "exit_code": -1}
 
 
 async def _create_shell(command: str, **kwargs):
@@ -764,6 +805,13 @@ def setup_shell_routes() -> APIRouter:
         logger.info("User shell exec requested: length=%d", len(cmd))
         result = await _exec_shell(cmd, timeout=req.timeout if req.timeout is not None else EXEC_TIMEOUT)
         return result
+
+    @router.post("/api/shell/run-code")
+    async def run_code(request: Request, req: RunCodeRequest) -> Dict[str, Any]:
+        """Run a python or bash code block and return its output. Admin only."""
+        _require_admin(request)
+        logger.info("Code block run requested: language=%s length=%d", req.language, len(req.code))
+        return await _run_code(req.language, req.code)
 
     @router.post("/api/shell/stream")
     async def shell_stream(request: Request, req: ShellExecRequest):

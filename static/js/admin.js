@@ -14,7 +14,7 @@ let modalEl = null;
 let _recentlyAddedEpId = null;
 
 function el(id) { return document.getElementById(id); }
-function esc(s) { return uiModule.esc(s); }
+function esc(s) { return uiModule.esc(String(s ?? '')); }
 
 /* ═══════════════════════════════════════════
    USERS TAB
@@ -946,7 +946,6 @@ function initEndpointForm() {
       // Prefer the "complete" URL — it embeds the code so the user only has to
       // click "Authorize" (no manual code entry).
       const authUrl = verification_uri_complete || verification_uri || '';
-      const esc = (s) => String(s || '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
       copilotBtn.textContent = 'Waiting…';
 
       // Cohesive waiting panel: spinner + status line, the device code as a
@@ -1453,7 +1452,7 @@ async function loadMcpServers() {
     list.innerHTML = servers.map(s => {
       const statusColor = s.needs_oauth ? '#e5a33a' : s.status === 'connected' ? 'var(--fg)' : s.status === 'error' ? 'var(--red)' : 'color-mix(in srgb, var(--fg) 50%, transparent)';
       const toolInfo = s.status === 'connected' ? `${s.enabled_tool_count}/${s.tool_count} tools enabled` : '';
-      const statusText = s.needs_oauth ? 'Needs authorization' : s.status === 'connected' ? `Connected (${toolInfo})` : s.status === 'error' ? `Error: ${s.error || 'unknown'}` : 'Disconnected';
+      const statusText = s.needs_oauth ? 'Needs authorization' : s.status === 'connected' ? `Connected (${toolInfo})` : s.status === 'error' ? `Error: ${esc(String(s.error || 'unknown'))}` : 'Disconnected';
       const hasTools = s.status === 'connected' && s.tool_count > 0;
       return `<div class="admin-user-row" data-adm-mcp-id="${s.id}">
         <div style="display:flex;align-items:center;justify-content:space-between;${hasTools ? 'cursor:pointer;' : ''}padding:4px 0;" data-adm-mcp-header="${s.id}">

@@ -30,7 +30,7 @@ let _max = 16;
 const _S = new Map();
 
 const _el = (id) => document.getElementById(id);
-const _esc = (s) => (s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const _api = (p, o) => fetch(p, Object.assign({ credentials: 'same-origin' }, o || {}));
 const _base = (p) => (p || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || '';
 const _ago = (ts) => { const s = Math.max(0, Math.floor(Date.now() / 1000) - (ts || 0)); return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : Math.floor(s / 86400) + 'd'; };

@@ -22,10 +22,8 @@ export const _QUOTE_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill
 
 // HTML-escape used by `_extractQuoteMeta`. Inlined here (rather than
 // imported from utils) so this module remains free of cross-file links.
-function _esc(text) {
-  const div = document.createElement('div');
-  div.textContent = text || '';
-  return div.innerHTML;
+function _esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 }
 
 // Looks like a signature / corporate disclaimer rather than a quoted email.

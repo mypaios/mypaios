@@ -298,7 +298,11 @@ const _CUSTOM_GRADIENT = 'conic-gradient(from 0deg, #e06c75, #d19a66, #e5c07b, #
 // A note's color is one of: '' (none), a preset name (red/orange/…), or a
 // sentinel "bg:<image-url>" for a custom background image uploaded by the user.
 function _isBgImage(c) { return typeof c === 'string' && c.startsWith('bg:'); }
-function _bgImageUrl(c) { return _isBgImage(c) ? c.slice(3) : ''; }
+// The value is free text (API, AI tool). Encode what could leave url('…') or the attribute.
+function _bgImageUrl(c) {
+  return _isBgImage(c) ? _safeImgSrc(c.slice(3)).replace(/["'()<>\\\s]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0')) : '';
+}
+function _colorClass(c) { return /^[a-z0-9-]+$/i.test(c || '') ? 'note-color-' + c : ''; }
 
 function _dotBg(value, noteColor) {
   if (value === 'custom') {
@@ -437,7 +441,7 @@ async function _patchNote(id, patch) {
 
 // ---- Helpers ----
 
-function _esc(s) { return uiModule.esc ? uiModule.esc(s || '') : (s || '').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function _esc(s) { return uiModule.esc(String(s ?? '')); }
 function _attrEsc(s) {
   return String(s || '')
     .replace(/"/g, '&quot;')
@@ -1798,7 +1802,7 @@ function _renderNotes() {
     }
 
     const isBg = _isBgImage(note.color);
-    const cc = (note.color && !isBg) ? ' note-color-' + note.color : '';
+    const cc = (note.color && !isBg) ? ' ' + _colorClass(note.color) : '';
     const cardStyle = isBg ? ` style="${_customColorStyle(note.color)}"` : '';
     const sel = _selectedIds.has(note.id) ? ' note-card-selected' : '';
     const reminderTagHtml = note.due_date && _hasTimeComponent(note.due_date)
@@ -2798,7 +2802,7 @@ function _buildForm(note = null) {
 
   const form = document.createElement('div');
   form.className = 'note-form';
-  if (color && !_isBgImage(color)) form.classList.add('note-color-' + color);
+  if (!_isBgImage(color) && _colorClass(color)) form.classList.add(_colorClass(color));
   if (_isBgImage(color)) form.setAttribute('style', _customColorStyle(color));
   let currentImageUrl = _safeImgSrc(note?.image_url || '');
   form.innerHTML = `
@@ -2808,7 +2812,7 @@ function _buildForm(note = null) {
         <svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       </button>
       <input type="hidden" class="note-form-due" value="${note?.due_date || ''}" />
-      <input type="hidden" class="note-form-repeat" value="${note?.repeat || 'none'}" />
+      <input type="hidden" class="note-form-repeat" value="${_esc(note?.repeat || 'none')}" />
     </div>
     ${currentImageUrl && type !== 'draw' ? `<div class="note-form-image-wrap"><img class="note-form-image" src="${_esc(currentImageUrl)}" draggable="false" /><button class="note-form-image-rm" title="Remove">&times;</button></div>` : ''}
     <div class="note-form-body">
@@ -3290,7 +3294,7 @@ function _buildForm(note = null) {
 
   function _monthlyShortDescriptor(norm) {
     const parts = norm.split(':');
-    if (parts[1] === 'day') return `Day ${parts[2]}`;
+    if (parts[1] === 'day') return `Day ${parseInt(parts[2], 10) || 1}`;
     if (parts[1] === 'nth') {
       const n = parseInt(parts[2], 10);
       const wd = parseInt(parts[3], 10);
@@ -3330,7 +3334,7 @@ function _buildForm(note = null) {
     menu.innerHTML = `
       <div class="note-reminder-menu-title">Pick date and time</div>
       <div class="note-reminder-menu-picker">
-        <input type="datetime-local" class="note-reminder-date-input" value="${initial}" />
+        <input type="datetime-local" class="note-reminder-date-input" value="${_esc(initial)}" />
       </div>
       <div class="note-reminder-menu-divider"></div>
       <button class="note-reminder-menu-item note-reminder-menu-confirm">
@@ -3715,7 +3719,7 @@ function _buildChecklistHtml(items) {
   let html = '<div class="note-checklist-inputs">';
   for (const item of items) {
     const indent = Math.min(item.indent || 0, 3);
-    html += `<div class="note-cl-row${item.done ? ' done' : ''}" draggable="false" data-item-id="${item.id || _uid()}" data-indent="${indent}" style="padding-left:${indent * 16}px">
+    html += `<div class="note-cl-row${item.done ? ' done' : ''}" draggable="false" data-item-id="${_esc(item.id || _uid())}" data-indent="${indent}" style="padding-left:${indent * 16}px">
       <span class="note-cl-grip" title="Drag to reorder">⋮⋮</span>
       <span class="note-cl-dot"></span>
       <input type="text" class="note-cl-text" value="${_esc(item.text)}" placeholder="Item..." />

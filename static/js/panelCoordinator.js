@@ -81,8 +81,14 @@ function promoteDialog(m) {
   m.style.setProperty('z-index', String(++_dialogZ), 'important');
 }
 
+// Panels on their way out. A close animation changes the style, which would
+// look like "just opened" below: two panels then close each other forever.
+const _closing = new WeakSet();
+
 // Close a peer tool the same way the user would, so its module resets state.
 function closePanel(m) {
+  _closing.add(m);
+  setTimeout(() => { _closing.delete(m); const top = activeTool(); if (!top || top === m) handle(m); }, 600);
   const id = m.id || '';
   const btn = m.querySelector('.modal-close, .close-btn, [data-close], [aria-label="Close"]');
   if (btn) { try { btn.click(); return; } catch (_) {} }
@@ -93,10 +99,10 @@ function closePanel(m) {
 }
 
 function activate(m) {
-  if (!isParticipant(m) || !isVisible(m)) return;
+  if (!isParticipant(m) || !isVisible(m) || _closing.has(m)) return;
   const cur = parseInt(m.style.zIndex, 10) || 0;
   const others = [...document.querySelectorAll('.modal')]
-    .filter(o => o !== m && isParticipant(o) && isVisible(o));
+    .filter(o => o !== m && isParticipant(o) && isVisible(o) && !_closing.has(o));
   // Idempotent: if already framed, top of the tool band, and the sole open
   // tool, there's nothing to do — this stops our own class/style mutations
   // from re-triggering the observer into a loop.
@@ -117,7 +123,7 @@ function handle(m) {
 }
 
 function activeTool() {
-  return [...document.querySelectorAll('.modal')].find(m => isParticipant(m) && isVisible(m)) || null;
+  return [...document.querySelectorAll('.modal')].find(m => isParticipant(m) && isVisible(m) && !_closing.has(m)) || null;
 }
 
 export function closeActive() {

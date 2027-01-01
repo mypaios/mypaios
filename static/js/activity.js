@@ -6,7 +6,7 @@
 let _open = false, _interval = null, _started = false, _badgeMisses = 0;
 
 const _el = (id) => document.getElementById(id);
-const _esc = (s) => (s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const _api = (p, o) => fetch(p, Object.assign({ credentials: 'same-origin' }, o || {}));
 
 function _ramColor(p) { return p >= 85 ? '#ff5758' : p >= 65 ? '#e0a000' : '#2ecc71'; }

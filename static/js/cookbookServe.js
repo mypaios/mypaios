@@ -311,7 +311,7 @@ function _rerenderCachedModels() {
     const shortName = m.repo_id.split('/').pop() || m.repo_id;
     const hfLink = m.repo_id.includes('/') ? `https://huggingface.co/${m.repo_id}` : '';
     const metaParts = [];
-    if (m.repo_id.includes('/')) metaParts.push(m.repo_id.split('/')[0]);
+    if (m.repo_id.includes('/')) metaParts.push(esc(m.repo_id.split('/')[0]));
     metaParts.push(m.size);
     if (m.path) {
       metaParts.push(`<span style="opacity:0.7;">${esc(m.path)}</span>`);
@@ -809,7 +809,7 @@ function _rerenderCachedModels() {
         const _specMethods = ['mtp', 'qwen3_next_mtp', 'eagle', 'medusa', 'ngram', 'draft'];
         if (!_specMethods.includes(_specMethod)) _specMethods.unshift(_specMethod);
         const _specOpts = _specMethods.map(m =>
-          `<option value="${m}"${m === _specMethod ? ' selected' : ''}>${m}</option>`).join('');
+          `<option value="${esc(m)}"${m === _specMethod ? ' selected' : ''}>${esc(m)}</option>`).join('');
 
         panelHtml += `<label class="hwfit-sf-cb hwfit-spec-group"><input type="checkbox" class="hwfit-sf" data-field="speculative" /> Speculative <select class="hwfit-sf hwfit-spec-method" data-field="spec_method" title="vLLM --speculative-config method" style="width:100px;">${_specOpts}</select>${_draftSelectHtml}<input type="text" class="hwfit-sf hwfit-spec-draft-input" data-field="spec_draft_model" value="${esc(_specDraftModel)}" placeholder="Type draft model..." style="width:140px;display:none;margin-left:4px;" /><span class="hwfit-numstep" style="margin-left:4px;"><button type="button" class="hwfit-numstep-btn" data-step="-1" tabindex="-1" aria-label="Decrease">‹</button><input type="number" class="hwfit-sf hwfit-spec-tokens" data-field="spec_tokens" value="${esc(_specTokens)}" min="1" max="10" title="num_speculative_tokens" /><button type="button" class="hwfit-numstep-btn" data-step="1" tabindex="-1" aria-label="Increase">›</button></span><span class="hwfit-help-chip hwfit-help-chip-inline" title="MTP / speculative decoding is supported on a few model families only — turn it on when the model card explicitly recommends it. On supported models it can boost inference throughput up to ~3×; on unsupported models it will either be ignored or fail to launch." style="margin-left:6px;">?</span></label>`;
       }

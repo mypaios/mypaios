@@ -51,8 +51,14 @@ async def lifespan(application):
     yield
 
 
-app = FastAPI(title="Diffusion Server", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app = FastAPI(title="Diffusion Server", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+# MyPaiOS calls this server from Python. Browsers may only call it from this computer.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?",
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
+)
 
 
 class ImageRequest(BaseModel):

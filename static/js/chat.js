@@ -4148,7 +4148,8 @@ import createResearchSynapse from './researchSynapse.js';
     if (newIdx < 0 || newIdx >= variants.length) return;
     const v = variants[newIdx];
     const body = msgElement.querySelector('.body');
-    if (body) body.innerHTML = v.html;
+    // Always from the text: saved HTML could carry markup that was never cleaned.
+    if (body) body.innerHTML = markdownModule.processWithThinking(markdownModule.squashOutsideCode(v.raw || ''));
     msgElement.dataset.raw = v.raw;
     msgElement.dataset.variantIndex = String(newIdx);
     if (window.hljs) {

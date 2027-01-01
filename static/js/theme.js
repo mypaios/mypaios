@@ -102,6 +102,9 @@ const THEME_DEFAULT_FROSTED = {
   lavender:   true,
 };
 
+// Themes can come from the server, an import or the AI: only plain hex colors reach the page.
+function _hexColor(c) { return /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : 'transparent'; }
+
 // ── Custom theme persistence ──
 function _loadCustomThemes() {
   return Storage.getJSON(CUSTOM_THEMES_KEY, {});
@@ -733,15 +736,15 @@ export function initThemeUI() {
   if (customEntries.length > 0 && userGrid && userCard) {
     userCard.style.display = '';
     userGrid.innerHTML = customEntries.map(([name, c]) => `
-      <div class="theme-swatch${name === activeName ? ' active' : ''}" data-theme="${name}" data-custom="1">
+      <div class="theme-swatch${name === activeName ? ' active' : ''}" data-theme="${uiModule.esc(name)}" data-custom="1">
         <div class="theme-swatch-colors">
-          <span style="background:${c.bg}"></span>
-          <span style="background:${c.panel}"></span>
-          <span style="background:${c.fg}"></span>
-          <span style="background:${c.red}"></span>
+          <span style="background:${_hexColor(c.bg)}"></span>
+          <span style="background:${_hexColor(c.panel)}"></span>
+          <span style="background:${_hexColor(c.fg)}"></span>
+          <span style="background:${_hexColor(c.red)}"></span>
         </div>
-        <span class="theme-swatch-name">${name}</span>
-        <button type="button" class="theme-delete-btn" data-delete="${name}" title="Delete theme"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <span class="theme-swatch-name">${uiModule.esc(name)}</span>
+        <button type="button" class="theme-delete-btn" data-delete="${uiModule.esc(name)}" title="Delete theme"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
     `).join('');
   } else if (userCard) {

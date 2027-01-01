@@ -1914,7 +1914,7 @@ def setup_email_routes():
                 filepath.unlink()
             return {"success": True}
         except Exception as e:
-            logger.error(f"delete_compose_upload {token!r} failed: {e}")
+            logger.error("delete_compose_upload failed: %s", type(e).__name__)
             return {"success": False, "error": "Mail operation failed"}
 
     async def _send_email_sync(

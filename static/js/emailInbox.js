@@ -1243,10 +1243,8 @@ async function _composeNewInner() {
   }
 }
 
-function _esc(text) {
-  const div = document.createElement('div');
-  div.textContent = text || '';
-  return div.innerHTML;
+function _esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 }
 
 function _senderColor(name) {

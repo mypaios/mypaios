@@ -767,7 +767,7 @@ async function handleSetupWizard(mode, input) {
       tm.applyTheme(name);
       await typewriterReply(`Theme switched to "${name}".`);
     } else {
-      slashReply(`Unknown theme "${name}". Try /theme to see available themes.`);
+      slashReply(`Unknown theme "${uiModule.esc(String(name))}". Try /theme to see available themes.`);
     }
     return;
   }
@@ -1098,7 +1098,7 @@ async function _cmdSessionExport(args, ctx) {
   const params = new URLSearchParams({ fmt });
   if (filename) params.set('filename', filename);
   window.open(`${API_BASE}/api/session/${ctx.sid}/export?${params}`, '_blank');
-  slashReply(`Exporting as .${fmt}${filename ? ' → ' + filename : ''}...`);
+  slashReply(`Exporting as .${fmt}${filename ? ' → ' + uiModule.esc(filename) : ''}...`);
   return true;
 }
 
@@ -1350,7 +1350,7 @@ async function _cmdTheme(args, ctx) {
   const customNames = Object.keys(custom);
   const presetNames = tm && tm.THEMES ? Object.keys(tm.THEMES) : [];
   if (!sub || !tm || !tm.THEMES) {
-    const customLabel = customNames.length ? `\nCustom: ${customNames.join(', ')}` : '';
+    const customLabel = customNames.length ? `\nCustom: ${uiModule.esc(customNames.join(', '))}` : '';
     slashReply(`Usage:\n  /theme &lt;name&gt; — Apply a preset or custom theme\n  /theme save &lt;name&gt; — Save current colors as a custom theme\n  /theme delete &lt;name&gt; — Delete a custom theme\nPresets: ${presetNames.join(', ')}${customLabel}`);
     return true;
   }
@@ -1380,8 +1380,8 @@ async function _cmdTheme(args, ctx) {
   const name = sub;
   const colors = tm.THEMES[name] || custom[name];
   if (!colors) {
-    const customLabel = customNames.length ? ` | Custom: ${customNames.join(', ')}` : '';
-    slashReply(`Unknown theme "${name}". Available: ${presetNames.join(', ')}${customLabel}`);
+    const customLabel = customNames.length ? ` | Custom: ${uiModule.esc(customNames.join(', '))}` : '';
+    slashReply(`Unknown theme "${uiModule.esc(String(name))}". Available: ${presetNames.join(', ')}${customLabel}`);
     return true;
   }
   tm.applyColors(colors);
@@ -1418,7 +1418,7 @@ async function _cmdMemoryList(args, ctx) {
   const data = await res.json();
   const mems = data.memory || [];
   if (!mems.length) { slashReply('No memories stored'); return true; }
-  const lines = mems.slice(0, 40).map(m => `[${m.category||'fact'}] ${m.id.slice(0,8)} — ${ctx.esc(m.text)}`);
+  const lines = mems.slice(0, 40).map(m => `[${ctx.esc(String(m.category||'fact'))}] ${ctx.esc(String(m.id).slice(0,8))} — ${ctx.esc(m.text)}`);
   if (mems.length > 40) lines.push(`... and ${mems.length - 40} more`);
   slashReply(`<pre>${lines.join('\n')}</pre>`);
   return true;
@@ -1484,7 +1484,7 @@ async function _cmdMemorySearch(args, ctx) {
   const data = await res.json();
   const mems = data.memories || [];
   if (!mems.length) { await typewriterReply(`No memories matching "${ctx.esc(query)}"`); return true; }
-  const lines = mems.map(m => `[${m.category||'fact'}] ${ctx.esc(m.text)}`);
+  const lines = mems.map(m => `[${ctx.esc(String(m.category||'fact'))}] ${ctx.esc(m.text)}`);
   slashReply(`<pre>${lines.join('\n')}</pre>`);
   return true;
 }
@@ -1665,7 +1665,7 @@ async function _cmdReviewActivity(args, ctx) {
     }
   } catch (e) {
     console.error(e);
-    slashReply('Error retrieving activity logs: ' + e.message);
+    slashReply('Error retrieving activity logs: ' + uiModule.esc(e.message));
   }
   return true;
 }
@@ -4930,14 +4930,14 @@ async function _cmdSetup(args, ctx) {
           tm.save(themeName, colors);
           await typewriterReply(`Theme: ${themeName}`);
         } else {
-          const customLabel = customKeys.length ? ` | Custom: ${customKeys.join(', ')}` : '';
-          slashReply(`Unknown theme "${themeName}". Available: ${presets.join(', ')}${customLabel}`);
+          const customLabel = customKeys.length ? ` | Custom: ${uiModule.esc(customKeys.join(', '))}` : '';
+          slashReply(`Unknown theme "${uiModule.esc(String(themeName))}". Available: ${presets.join(', ')}${customLabel}`);
         }
         return true;
       }
 
       const current = (Storage.getJSON(Storage.KEYS.THEME, {}).name) || 'dark';
-      const customLabel = customKeys.length ? `\n\nCustom: ${customKeys.join(', ')}` : '';
+      const customLabel = customKeys.length ? `\n\nCustom: ${uiModule.esc(customKeys.join(', '))}` : '';
       await typewriterReply(`Current theme: ${current}\n\nAvailable: ${presets.join(', ')}${customLabel}\n\nType a theme name to switch.`);
       setupMode = 'theme';
       return true;
