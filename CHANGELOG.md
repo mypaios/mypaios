@@ -37,6 +37,8 @@ New" changelog.
   security reports.
 
 ### Fixed
+- **Restoring a backup that contains skills works again.** It stopped halfway,
+  so the settings after the skills were not restored.
 - The page no longer freezes when another panel is opened while Tasks is still
   closing.
 

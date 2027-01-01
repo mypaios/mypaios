@@ -100,25 +100,23 @@ def setup_backup_routes(memory_manager, preset_manager, skills_manager) -> APIRo
 
         # ── Skills ──
         if "skills" in body and isinstance(body["skills"], list):
-            existing = skills_manager.load_all()
+            # Compare with this person's own skills only, as with memories.
+            existing = skills_manager.load(owner=user)
             existing_ids = {s.get("id") for s in existing}
-            existing_titles = {s.get("title", "").strip().lower() for s in existing}
+            existing_titles = {str(s.get("title") or "").strip().lower() for s in existing}
             added = 0
             for skill in body["skills"]:
-                if not isinstance(skill, dict) or not skill.get("title"):
+                if not isinstance(skill, dict) or not isinstance(skill.get("title"), str):
                     continue
+                title = skill["title"].strip().lower()
                 # Skip if same id or same title already exists
-                if skill.get("id") in existing_ids:
+                if not title or title in existing_titles or (
+                        skill.get("id") and skill.get("id") in existing_ids):
                     continue
-                if skill["title"].strip().lower() in existing_titles:
-                    continue
-                if user and not skill.get("owner"):
-                    skill["owner"] = user
-                existing.append(skill)
+                skills_manager.restore_skill(skill, owner=user or skill.get("owner"))
                 existing_ids.add(skill.get("id"))
-                existing_titles.add(skill["title"].strip().lower())
+                existing_titles.add(title)
                 added += 1
-            skills_manager.save(existing)
             imported.append(f"{added} skills")
 
         # ── Presets ──
