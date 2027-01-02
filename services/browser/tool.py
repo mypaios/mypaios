@@ -53,6 +53,11 @@ _idle_timer: threading.Timer | None = None
 # Lifecycle (all on the executor thread)
 # ---------------------------------------------------------------------------
 
+_INSTALL_HINT = (
+    "Run: pip install playwright==1.60.0 && python -m playwright install chromium"
+)
+
+
 def _ensure_page():
     global _pw, _browser, _context, _page, _last_used
     _touch()
@@ -62,9 +67,20 @@ def _ensure_page():
             return _page
         except Exception:
             _teardown()
-    from playwright.sync_api import sync_playwright
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as e:
+        raise RuntimeError(f"Playwright is not installed. {_INSTALL_HINT}") from e
     _pw = sync_playwright().start()
-    _browser = _pw.chromium.launch(headless=True)
+    try:
+        _browser = _pw.chromium.launch(headless=True)
+    except Exception as e:
+        # Leave nothing half-started: a live _pw makes every later call fail
+        # with an unrelated "Sync API inside the asyncio loop" error.
+        _teardown()
+        if "Executable doesn't exist" in str(e):
+            raise RuntimeError(f"Chromium is not downloaded yet. {_INSTALL_HINT}") from e
+        raise
     _context = _browser.new_context(
         viewport={"width": 1280, "height": 900},
         user_agent=(

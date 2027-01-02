@@ -7,7 +7,7 @@ let _open = false;
 let _searchTimer = null;
 
 const _el = (id) => document.getElementById(id);
-const _esc = (s) => (s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const _api = (path, opts) => fetch(path, Object.assign({ credentials: 'same-origin' }, opts || {}));
 const _fmtTime = (ts) => { if (!ts) return 'never'; try { return new Date(ts * 1000).toLocaleString(); } catch (e) { return '—'; } };
 

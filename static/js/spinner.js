@@ -276,7 +276,8 @@ class Spinner {
       display = this.message;
     }
 
-    this.element.innerHTML = display;
+    // Progress text can hold a web page title: text, never HTML.
+    this.element.textContent = display;
   }
 
   /**

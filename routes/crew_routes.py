@@ -106,7 +106,7 @@ def setup_crew_routes() -> APIRouter:
         async def gen():
             from services import activity
             _cancel = {"stop": False}  # flipped by the Activity Stop button
-            sid = activity.register("crew", None, goal[:60], ref=run_id,
+            sid = activity.register("crew", None, goal[:60], ref=run_id, owner=owner,
                                     cancel=lambda: _cancel.__setitem__("stop", True))
             steps, final, used_cloud, status = [], "", False, "done"
             try:

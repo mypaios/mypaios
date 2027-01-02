@@ -12,7 +12,53 @@ New" changelog.
 
 ## [Unreleased] - since 2026-07-20
 
+### Security
+- **Chat and email text can no longer become page code.** The message renderer,
+  the email reply editor, the calendar, notes, gallery, themes and group chat
+  now escape or clean every outside text before it is shown.
+- **Previews opened in their own tab are sandboxed**, so a generated page cannot
+  reach your MyPaiOS data.
+- **First password.** An unattended install writes the generated admin password
+  to `data/first-login-password.txt` (readable by you only) instead of printing
+  it in the log. The file is removed when you change the password.
+- **Removing a user now erases their data too**: chats, documents, notes,
+  calendar, mail summaries, memories, files and settings. Before, it stayed and
+  would have shown up for a new user with the same name.
+- A picture upload has to be a real picture, not only named like one.
+- The Python and shell "Run" button now uses an admin-only endpoint without a
+  shell command in between. Remote host names are checked more strictly.
+- Scripts from a public CDN are pinned by version and checksum. The image
+  helper servers accept calls from this computer only.
+- For computers with more than one person: looking at another server over ssh, reading a project folder, coding windows, Mail Guard, the Telegram status and the Codex model commands are for admins only, and a server name can no longer be read as an ssh option. A model comparison needs a saved model address, as a normal chat does.
+- For computers with more than one person: the activity log, the text shown in the Activity panel, the mail writing style and the videos made by AI are each person's own.
+- New [PRIVACY.md](PRIVACY.md): what is kept and what can leave your computer.
+- Word import uses mammoth 1.13.1 (was 1.8.0), in readable form.
+- Updated `mcp`, Electron and the desktop build tools to versions without known
+  security reports.
+
+### Fixed
+- **Restoring a backup that contains skills works again.** It stopped halfway,
+  so the settings after the skills were not restored.
+- The page no longer freezes when another panel is opened while Tasks is still
+  closing.
+
+### Removed
+- **`claude-cli` and `gemini-cli` chat models.** Anthropic does not permit other
+  apps to send requests through Claude plans, and Google restricts other
+  software from using the Gemini CLI sign-in. Use an Anthropic or Gemini API key
+  in Settings → Add Models. `codex-cli` and local models are unchanged.
+
 ### Added
+- **Finds Ollama by itself** — on first start, a local Ollama is added and a
+  sensible small model becomes the default. Turn it off with
+  `OLLAMA_AUTODETECT=false`; run it again with "Find my models".
+- **Starter cards** on the empty chat screen: research, ask about a file, work
+  on code, compare models — or set up a model when there is none yet.
+- **Small models** in the Local AI catalog: `granite4:3b` (2.1 GB),
+  `qwen3.5:4b`, `lfm2.5:8b` and `gemma4:e2b`.
+- **Headless** section in the README: the `paios` shell commands and the
+  agent's headless browser. `playwright` is now listed in
+  `requirements-optional.txt`.
 - **Full feature reference** — a standalone page cataloguing all 13 feature
   areas, 51 named capabilities, and 108 individual details, each cited
   against the exact source file and line that implements it
@@ -24,11 +70,20 @@ New" changelog.
   ordinary incrementing build number, not a deliberate original design.
 
 ### Changed
-- **Sidebar navigation flattened** — the 8 sidebar sections (Chats, Models,
-  Tools, Code, Knowledge, Automate, System, App) are now static, always-
-  expanded groups instead of a click-to-open accordion. Nothing is hidden
-  behind a click anymore; removed the collapse chevron and the two separate
-  mechanisms that were forcing sections (particularly Chats) shut on load.
+- **Brand color is teal, red is only for errors** — in dark and light. A saved,
+  untouched default theme moves over; custom themes are left alone.
+- **Sidebar groups fold** — click a heading to open or close it; items sit
+  indented under their heading and the app remembers your choice. Chats and
+  Tools start open. A folded group shows a dot when something inside needs you.
+- Even sidebar rows, readable text on colored buttons, and the π mark on every
+  icon.
+
+### Fixed
+- Activity and Storage crashed on a fresh install (`psutil` was missing from
+  `requirements.txt`).
+- With `LOCALHOST_BYPASS=true`, the page did not know you were signed in.
+- The headless browser gave a misleading error after one failed launch; it now
+  says what to install.
 
 ### Removed
 - All direct dollar-figure comparisons against ChatGPT/Claude/Gemini pricing

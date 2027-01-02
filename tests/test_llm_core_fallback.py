@@ -97,3 +97,26 @@ def test_summarize_stream_error():
     assert "400" in llm_core._summarize_stream_error('event: error\ndata: {"status": 400, "text": "nope"}\n\n')
     assert llm_core._summarize_stream_error(None) == "primary model failed"
     assert llm_core._summarize_stream_error("garbage") == "primary model failed"
+
+
+def test_free_tier_429_falls_through_to_the_next_candidate(monkeypatch):
+    """Exhausting an OpenRouter ":free" model must degrade, not error out.
+
+    Free models allow 20 req/min and 50 req/day (1000/day only after $10 of
+    credits, lifetime) and then return HTTP 429 — which an agent loop can hit
+    inside a single task. A 429 arrives before any content, so it has to be
+    treated as a pre-content failure and hand off to the next candidate.
+    """
+    def per_model(model):
+        if model == "primary":
+            return ['event: error\ndata: {"status": 429, "text": "openrouter rate-limited the request (429)."}\n\n']
+        return ['data: {"delta": "answered anyway"}\n\n', "data: [DONE]\n\n"]
+
+    chunks = _run_fallback(monkeypatch, per_model)
+    fb = [json.loads(c[6:]) for c in chunks if c.startswith("data: ") and '"fallback"' in c]
+    assert fb, f"429 did not fall through: {chunks}"
+    assert fb[0]["answered_by"] == "backup"
+    assert "429" in fb[0]["reason"]
+    # The user still gets an answer; no error surfaces.
+    assert any('"delta"' in c for c in chunks)
+    assert not any(c.startswith("event: error") for c in chunks)

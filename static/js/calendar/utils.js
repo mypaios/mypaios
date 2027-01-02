@@ -59,8 +59,12 @@ export function _isCalBgImage(c) {
   return typeof c === 'string' && c.startsWith('bg:');
 }
 
+// Free text in the API: allow only image addresses, and encode what could
+// leave url('…') or the style attribute around it.
 export function _calBgImageUrl(c) {
-  return _isCalBgImage(c) ? c.slice(3) : '';
+  const url = _isCalBgImage(c) ? c.slice(3).trim() : '';
+  if (!/^(https?:\/\/|\.{0,2}\/|data:image\/(?:png|jpe?g|gif|webp);base64,)/i.test(url)) return '';
+  return url.replace(/["'()<>\\\s]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0'));
 }
 
 // Returns a value safe to drop into `style="background:..."`. Falls back to
@@ -71,7 +75,7 @@ export function _calBgCss(c, fallback) {
     const u = _calBgImageUrl(c);
     return u ? `center/cover no-repeat url('${u.replace(/'/g, "\\'")}')` : (fallback || 'var(--accent)');
   }
-  return c || fallback || 'var(--accent)';
+  return /^(#[0-9a-f]{3,8}|[a-z]+|var\(--[\w-]+(,\s*#[0-9a-f]{3,8})?\)|(rgb|hsl)a?\([\d\s.,%/]+\))$/i.test(String(c || '')) ? c : (fallback || 'var(--accent)');
 }
 
 function _hexToRgb(c) {

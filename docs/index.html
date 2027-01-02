@@ -2,6 +2,8 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%2216%22%20y1%3D%2221%22%20x2%3D%2244%22%20y2%3D%2221%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2314D4BE%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2338BAF5%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2234%22%20rx%3D%2226%22%20ry%3D%2210.5%22%20transform%3D%22rotate%28-24%2032%2034%29%22%20fill%3D%22none%22%20stroke%3D%22%2338BAF5%22%20stroke-width%3D%222.2%22%20opacity%3D%220.5%22/%3E%3Cellipse%20cx%3D%2232%22%20cy%3D%2234%22%20rx%3D%2226%22%20ry%3D%2210.5%22%20transform%3D%22rotate%2824%2032%2034%29%22%20fill%3D%22none%22%20stroke%3D%22%23F040B5%22%20stroke-width%3D%222.2%22%20opacity%3D%220.5%22/%3E%3Cpath%20d%3D%22M16%2021%20H44%22%20fill%3D%22none%22%20stroke%3D%22url%28%23b%29%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M24%2021%20V45%22%20fill%3D%22none%22%20stroke%3D%22%239066F5%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M38%2021%20V40%20Q38%2046%2043.5%2046%22%20fill%3D%22none%22%20stroke%3D%22%23F040B5%22%20stroke-width%3D%228%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%229%22%20r%3D%224%22%20fill%3D%22%23F5A623%22/%3E%3C/svg%3E">
 <title>MyPaiOS — Your AI OS. Every Model. Zero Cloud.</title>
@@ -696,7 +698,7 @@ section.altbg#help{position:relative;z-index:12}
 .st-hint b{color:#C8D6EE;font-weight:600}
 .st-down{display:inline-block;margin-left:.45rem;animation:stBob 1.6s ease-in-out infinite}
 @keyframes stBob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
-@media(max-width:640px){.st-skip{top:22px}}
+@media(max-width:640px){.st-skip{top:22px}.st-slide{padding-top:74px}.ni{gap:10px}#nav{padding:0 .8rem}.nacts{gap:6px}.nacts>a{white-space:nowrap;font-size:.74rem;padding-left:.65rem;padding-right:.65rem}}
 
 /* ── REVEAL ─────────────────────────── */
 .rv{opacity:0;transform:translateY(22px);transition:opacity .6s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1)}
@@ -731,8 +733,8 @@ section.altbg#help{position:relative;z-index:12}
   <div class="st-slide" style="--st-c:#9066F5">
     <div class="st-kick">Every model</div>
     <div class="st-big"><em>35+</em> open-source models. One click.</div>
-    <div class="st-sub">DeepSeek, Qwen, Llama, Mistral — switch mid-conversation.</div>
-    <div class="st-chips"><span class="st-chip">deepseek-r1</span><span class="st-chip">qwen3-vl</span><span class="st-chip">llama3.3</span><span class="st-chip">mistral</span><span class="st-chip">gemma2</span><span class="st-chip">phi4</span><span class="st-chip">+29 more</span></div>
+    <div class="st-sub">Big ones for big machines. Small ones from 2 GB for a laptop. Switch mid-conversation.</div>
+    <div class="st-chips"><span class="st-chip hot">granite4:3b · 2.1 GB</span><span class="st-chip">qwen3.5:4b</span><span class="st-chip">lfm2.5:8b</span><span class="st-chip">gemma4:e2b</span><span class="st-chip">deepseek-r1</span><span class="st-chip">gpt-oss</span><span class="st-chip">+29 more</span></div>
   </div>
   <div class="st-slide" style="--st-c:#F040B5">
     <div class="st-kick">A full OS, not a chat window</div>
@@ -742,8 +744,8 @@ section.altbg#help{position:relative;z-index:12}
   <div class="st-slide" style="--st-c:#F5A623">
     <div class="st-kick">Agents that keep working</div>
     <div class="st-big">Close the tab. The job <em>keeps running.</em></div>
-    <div class="st-sub">Coding agent, multi-agent crews, deep research — all server-side on your box.</div>
-    <div class="st-chips"><span class="st-chip">Detached jobs</span><span class="st-chip">Reattach anytime</span><span class="st-chip">Multi-agent crews</span><span class="st-chip">Runs while you sleep</span></div>
+    <div class="st-sub">Agents and research run on your own box. Or go headless, right from the terminal.</div>
+    <div class="st-chips"><span class="st-chip">Detached jobs</span><span class="st-chip">Multi-agent crews</span><span class="st-chip hot">Headless · 21 commands</span><span class="st-chip">Headless browser</span></div>
   </div>
   <div class="st-slide" style="--st-c:#38BAF5">
     <div class="st-kick">Private by construction</div>
@@ -1120,6 +1122,7 @@ section.altbg#help{position:relative;z-index:12}
         <button class="mbf" data-filter="code">💻 Code</button>
         <button class="mbf" data-filter="vision">👁️ Vision</button>
         <button class="mbf" data-filter="general">🌍 General</button>
+        <button class="mbf" data-filter="small">🪶 Small</button>
         <button class="mbf" data-filter="image">🎨 Image</button>
         <button class="mbf" data-filter="cli">🔗 CLI bridge</button>
       </div>
@@ -1149,6 +1152,10 @@ section.altbg#help{position:relative;z-index:12}
         <div class="mcard" data-cats="vision"><div class="mcname">moondream2</div><div class="mcprov">vikhyatk</div><div class="mctags"><span class="mctag vision">vision</span></div></div>
         <div class="mcard" data-cats="vision"><div class="mcname">minicpm-v</div><div class="mcprov">OpenBMB</div><div class="mctags"><span class="mctag vision">vision</span></div></div>
         <!-- General -->
+        <div class="mcard" data-cats="general small"><div class="mcname">granite4:3b</div><div class="mcprov">IBM · 2.1 GB</div><div class="mctags"><span class="mctag general">small</span></div></div>
+        <div class="mcard" data-cats="general small"><div class="mcname">qwen3.5:4b</div><div class="mcprov">Alibaba Qwen · 4 GB</div><div class="mctags"><span class="mctag general">small</span></div></div>
+        <div class="mcard" data-cats="general small"><div class="mcname">lfm2.5:8b</div><div class="mcprov">Liquid AI · 5.2 GB</div><div class="mctags"><span class="mctag general">small</span></div></div>
+        <div class="mcard" data-cats="general small"><div class="mcname">gemma4:e2b</div><div class="mcprov">Google · 7.5 GB</div><div class="mctags"><span class="mctag general">small</span></div></div>
         <div class="mcard" data-cats="general"><div class="mcname">llama3.3:70b</div><div class="mcprov">Meta</div><div class="mctags"><span class="mctag general">general</span></div></div>
         <div class="mcard" data-cats="general"><div class="mcname">llama3.1:8b</div><div class="mcprov">Meta</div><div class="mctags"><span class="mctag general">general</span></div></div>
         <div class="mcard" data-cats="general"><div class="mcname">hermes3:8b</div><div class="mcprov">NousResearch</div><div class="mctags"><span class="mctag general">general</span></div></div>
@@ -1171,8 +1178,7 @@ section.altbg#help{position:relative;z-index:12}
         <!-- Image -->
         <div class="mcard" data-cats="image"><div class="mcname">flux.1-schnell</div><div class="mcprov">Black Forest Labs · MLX</div><div class="mctags"><span class="mctag image">image</span></div></div>
         <!-- CLI -->
-        <div class="mcard" data-cats="cli"><div class="mcname">claude-cli</div><div class="mcprov">Anthropic · your key</div><div class="mctags"><span class="mctag cli">CLI bridge</span></div></div>
-        <div class="mcard" data-cats="cli"><div class="mcname">codex-cli</div><div class="mcprov">OpenAI · your key</div><div class="mctags"><span class="mctag cli">CLI bridge</span></div></div>
+        <div class="mcard" data-cats="cli"><div class="mcname">codex-cli</div><div class="mcprov">OpenAI · your Codex login</div><div class="mctags"><span class="mctag cli">CLI bridge</span></div></div>
       </div>
       <p style="margin-top:1.25rem;font-size:.84rem;color:var(--muted);text-align:center">Any Ollama-compatible model works — including custom GGUF files, Hugging Face imports, or any OpenAI-compatible API endpoint.</p>
     </div>
@@ -2053,7 +2059,7 @@ function startResearch(){
   let i=0;
   const si=setInterval(()=>{if(i<srcs.length){srcs[i].classList.add('show');i++;}else clearInterval(si);},600);
   setTimeout(()=>{
-    const txt='For local coding assistants in 2025, the top picks are: (1) Qwen2.5-Coder 32B — best overall benchmark scores, strong at code completion and review; (2) DeepSeek Coder V2 16B — excellent reasoning about code, fast locally; (3) StarCoder2 15B — specialised for code generation with a wide language range; (4) CodeLlama 70B — best for large refactors with context; (5) CodeGemma 7B — best lightweight option for resource-constrained machines. All run in MyPaiOS via Ollama.';
+    const txt='For local coding assistants, good picks are: (1) Qwen2.5-Coder 32B — strong at code completion and review; (2) DeepSeek Coder V2 16B — excellent reasoning about code, fast locally; (3) StarCoder2 15B — specialised for code generation with a wide language range; (4) CodeLlama 70B — best for large refactors with context; (5) CodeGemma 7B — best lightweight option for resource-constrained machines. All run in MyPaiOS via Ollama.';
     let j=0;const ti=setInterval(()=>{synth.textContent=txt.slice(0,j+=4);if(j>=txt.length)clearInterval(ti);},18);
   },3000);
 }

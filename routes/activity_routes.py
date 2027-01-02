@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from src.auth_helpers import get_current_user
@@ -19,12 +19,20 @@ class UserActivityLogBody(BaseModel):
     details: dict
 
 
+def _sees_all(request: Request) -> bool:
+    try:
+        require_admin(request)
+        return True
+    except HTTPException:
+        return False
+
+
 def setup_activity_routes() -> APIRouter:
     router = APIRouter(prefix="/api", tags=["activity"])
 
     @router.get("/activity")
-    def get_activity(owner: str = Depends(get_current_user)):
-        return activity.capacity()
+    def get_activity(request: Request, owner: str = Depends(get_current_user)):
+        return activity.capacity(owner, _sees_all(request))
 
     @router.post("/activity/stop")
     def stop_activity(body: StopBody, request: Request, _a: str = Depends(require_admin)):
@@ -35,18 +43,18 @@ def setup_activity_routes() -> APIRouter:
     @router.post("/user-activity/log")
     def log_user_activity(body: UserActivityLogBody, owner: str = Depends(get_current_user)):
         """Log a user activity event (click, text change, chat back-and-forth)."""
-        user_activity_log.log(body.event_type, body.details)
+        user_activity_log.log(body.event_type, body.details, owner=owner)
         return {"status": "success"}
 
     @router.get("/user-activity/logs")
-    def get_user_activity_logs(limit: int = 1000, owner: str = Depends(get_current_user)):
-        """Retrieve logged user activities."""
-        return user_activity_log.get_logs(limit=limit)
+    def get_user_activity_logs(request: Request, limit: int = 1000, owner: str = Depends(get_current_user)):
+        """Retrieve your own logged activities."""
+        return user_activity_log.get_logs(limit=limit, viewer=owner, is_admin=_sees_all(request))
 
     @router.post("/user-activity/clear")
-    def clear_user_activity_logs(owner: str = Depends(get_current_user)):
-        """Clear the user activity log."""
-        user_activity_log.clear_logs()
+    def clear_user_activity_logs(request: Request, owner: str = Depends(get_current_user)):
+        """Clear your own activity log."""
+        user_activity_log.clear_logs(viewer=owner, is_admin=_sees_all(request))
         return {"status": "success"}
 
     return router

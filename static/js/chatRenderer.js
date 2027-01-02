@@ -613,8 +613,8 @@ export function applyModelColor(roleEl, modelName) {
       popup.className = 'ctx-popup';
       let html = '<div style="font-weight:600;margin-bottom:6px;color:var(--fg);display:flex;align-items:center;gap:6px;">';
       if (logoHtml) html += '<span class="role-provider-logo" style="opacity:0.7">' + logoHtml + '</span>';
-      html += short + '</div>';
-      html += '<div><span class="ctx-label">Model</span> ' + modelName.split('/').pop() + '</div>';
+      html += uiModule.esc(short) + '</div>';
+      html += '<div><span class="ctx-label">Model</span> ' + uiModule.esc(modelName.split('/').pop()) + '</div>';
       // Provider = the serving endpoint, distinct from the model vendor/logo
       // (e.g. the same model via OpenRouter vs Copilot vs Anthropic direct).
       const _epUrl = (window.sessionModule && window.sessionModule.getCurrentEndpointUrl)
@@ -713,8 +713,28 @@ export function isLocalEndpoint(url) {
   return false;
 }
 
-/** Cost for the current turn, returning null (free) for local endpoints. */
-function _billableCost(model, inputTokens, outputTokens) {
+/**
+ * Cost for the current turn. null means "show no cost" (free, or unknown).
+ *
+ * The server is authoritative: it reports provider-billed cost when the
+ * provider gives one (OpenRouter returns exact `usage.cost`), and otherwise
+ * prices the turn through the layered PriceBook (catalog → litellm snapshot →
+ * user overrides). That is strictly better than the MODEL_INFO table below,
+ * which is hand-maintained, ~60 models wide, and knows nothing about any
+ * OpenRouter model — so it previously showed a wrong price or none at all.
+ *
+ * MODEL_INFO stays as a last resort for turns that arrive with no server cost
+ * (old history rows, or a path that didn't enrich). It is deliberately NOT
+ * deleted: it also supplies context-window sizes for the ctx popup.
+ */
+function _billableCost(model, inputTokens, outputTokens, metrics) {
+  const src = metrics && metrics.cost_source;
+  // Local inference is free — show nothing rather than "$0.0000".
+  if (src === 'local') return null;
+  if (metrics && metrics.cost_usd != null) return Number(metrics.cost_usd);
+  // Server couldn't resolve a price. Stay honest and show nothing — the tiny
+  // client table guessing here is how wrong numbers got displayed before.
+  if (src === 'unknown') return null;
   const url = (window.sessionModule && window.sessionModule.getCurrentEndpointUrl)
     ? window.sessionModule.getCurrentEndpointUrl() : null;
   if (isLocalEndpoint(url)) return null;
@@ -1597,7 +1617,7 @@ export function displayMetrics(messageElement, metrics) {
   const isReal = metrics.usage_source === 'real';
   const ctxPct = metrics.context_percent;
   const model = metrics.model || 'Unknown';
-  const cost = _billableCost(model, inputTokens, outputTokens);
+  const cost = _billableCost(model, inputTokens, outputTokens, metrics);
 
   // Nothing useful to show — bail out (only if ALL metrics are missing)
   if (!responseTime && !outputTokens && tps == null && !ctxPct) return;
@@ -1641,7 +1661,7 @@ export function displayMetrics(messageElement, metrics) {
     const costStr = cost !== null ? `$${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(3)}` : 'n/a';
     const speedStr = tps != null && tps !== 'undefined' ? `${tps} tok/s` : 'n/a';
     const totalTok = inputTokens + outputTokens;
-    const ctxColor = ctxPct >= 85 ? 'var(--red, #e06c75)' : ctxPct >= 70 ? '#ff9900' : 'var(--color-muted-alt, #6b7280)';
+    const ctxColor = ctxPct >= 85 ? 'var(--color-error, #ff4444)' : ctxPct >= 70 ? '#ff9900' : 'var(--color-muted-alt, #6b7280)';
     const prepTime = metrics.agent_prep_time;
     const modelWaitTime = metrics.agent_model_wait_time;
     const prepBreakdown = metrics.agent_prep_breakdown || null;
@@ -1660,7 +1680,7 @@ export function displayMetrics(messageElement, metrics) {
     popup.className = 'ctx-popup';
     popup.innerHTML = `
       <div style="font-weight:600;margin-bottom:6px;color:var(--fg);">Message Stats</div>
-      <div><span class="ctx-label">Model</span> ${model.split('/').pop()}</div>
+      <div><span class="ctx-label">Model</span> ${uiModule.esc(model.split('/').pop())}</div>
       <div><span class="ctx-label">Input</span> ${inputTokens.toLocaleString()} tokens${isReal ? '' : '~'}</div>
       <div><span class="ctx-label">Output</span> ${outputTokens.toLocaleString()} tokens${isReal ? '' : '~'}</div>
       <div><span class="ctx-label">Total</span> ${totalTok.toLocaleString()} tokens</div>
@@ -1712,7 +1732,7 @@ export function displayMetrics(messageElement, metrics) {
     const r = 6, stroke = 1.5;
     const circ = 2 * Math.PI * r;
     const fill = circ * (ctxPct / 100);
-    const ctxColor = ctxPct >= 85 ? 'var(--red, #e06c75)' : ctxPct >= 70 ? '#ff9900' : 'var(--green, #98c379)';
+    const ctxColor = ctxPct >= 85 ? 'var(--color-error, #ff4444)' : ctxPct >= 70 ? '#ff9900' : 'var(--green, #98c379)';
     ctxRing = document.createElement('span');
     ctxRing.className = 'ctx-ring';
     ctxRing.title = `${ctxPct}% context used — click for details`;
@@ -1731,7 +1751,7 @@ export function displayMetrics(messageElement, metrics) {
 
       const usedTokens = inputTokens || 0;
       const totalCtx = ctxLen || 0;
-      const modelShort = model.split('/').pop();
+      const modelShort = uiModule.esc(model.split('/').pop());
       const fmtNum = n => n ? n.toLocaleString() : '?';
 
       const popup = document.createElement('div');
@@ -1812,7 +1832,7 @@ export function displayMetrics(messageElement, metrics) {
           } catch (err) {
             clearInterval(waveInterval);
             console.warn('compact failed:', err);
-            compactBody.innerHTML = '<span style="color:var(--red);">Compaction failed: ' + err.message + '</span>';
+            compactBody.innerHTML = '<span style="color:var(--red);">Compaction failed: ' + uiModule.esc(err.message) + '</span>';
           }
         });
       }
@@ -2120,10 +2140,18 @@ export function addMessage(role, content, modelName, metadata) {
     // Style [Doc edit: ...] prefix in user messages
     if (role === 'user') {
       // Match compact format: [Doc edit: line X] instruction
-      b.innerHTML = b.innerHTML.replace(
-        /\[Doc edit: (lines? [\d–\-]+)\]\s*/,
-        '<span class="doc-edit-tag">Doc edit: $1</span> '
-      );
+      const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const m = node.data.match(/\[Doc edit: (lines? [\d–\-]+)\]\s*/);
+        if (!m) continue;
+        const tag = document.createElement('span');
+        tag.className = 'doc-edit-tag';
+        tag.textContent = 'Doc edit: ' + m[1];
+        const rest = node.splitText(m.index);
+        rest.data = ' ' + rest.data.slice(m[0].length);
+        rest.before(tag);
+        break;
+      }
       // Match raw format: "In the document, edit this specific text (line X):\n```\n...\n```\n\nInstruction: ..."
       // After markdown processing this becomes a <p> + <pre><code> block + <p>Instruction: text</p>
       const rawDocMatch = b.innerHTML.match(/In the document, edit this specific text \((lines? [\d–\-]+)\)/);
@@ -2200,7 +2228,7 @@ export function addMessage(role, content, modelName, metadata) {
       // would let an attacker-controlled session JSON inject markup.
       const _renderVariant = (v) => (v && v.raw)
         ? markdownModule.processWithThinking(markdownModule.squashOutsideCode(v.raw))
-        : (v && v.html) || '';
+        : '';
 
       // Show the selected variant's content
       const v = metadata.variants[idx];

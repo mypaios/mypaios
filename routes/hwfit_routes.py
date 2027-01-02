@@ -1,7 +1,24 @@
 import re
 from copy import deepcopy
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from core.middleware import require_admin
+
+_HOST_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]*(@[A-Za-z0-9][A-Za-z0-9._-]*)?")
+
+
+def _guard_remote(request: Request):
+    """Looking at another computer runs ssh: admins only, and never a name that
+    ssh could read as one of its options."""
+    host, port = request.query_params.get("host", ""), request.query_params.get("ssh_port", "")
+    if not host and not port:
+        return
+    require_admin(request)
+    if host and not _HOST_RE.fullmatch(host):
+        raise HTTPException(400, "Invalid host")
+    if port and not re.fullmatch(r"[0-9]{1,5}", port):
+        raise HTTPException(400, "Invalid ssh_port")
 
 
 # Backends the manual hardware simulator accepts. Must stay a subset of what
@@ -98,7 +115,7 @@ def _apply_manual_hardware(system, manual_mode="", manual_gpu_count="", manual_v
 
 
 def setup_hwfit_routes():
-    router = APIRouter(prefix="/api/hwfit", tags=["hwfit"])
+    router = APIRouter(prefix="/api/hwfit", tags=["hwfit"], dependencies=[Depends(_guard_remote)])
 
     @router.get("/system")
     def get_system(host: str = "", ssh_port: str = "", platform: str = "", fresh: bool = False):

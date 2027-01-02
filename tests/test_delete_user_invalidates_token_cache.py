@@ -12,7 +12,17 @@ cache from the DB, where the rows are already gone, and the token is rejected.
 import asyncio
 import types
 
+import pytest
+
 from routes.auth_routes import setup_auth_routes, DeleteUserRequest
+
+
+@pytest.fixture(autouse=True)
+def erased(monkeypatch):
+    """Never run the real eraser here: it works on the data folder."""
+    calls = []
+    monkeypatch.setattr("core.user_data.erase_user_data", lambda name, heir, **kw: calls.append((name, heir)) or [])
+    return calls
 
 
 def _handler(router):
@@ -32,20 +42,22 @@ def _auth_manager(delete_result):
     return types.SimpleNamespace(
         get_username_for_token=lambda token: "admin",
         is_admin=lambda user: True,
+        users={"admin": {}},
         delete_user=lambda username, requesting_user: delete_result,
     )
 
 
-def test_successful_delete_invalidates_cache():
+def test_successful_delete_invalidates_cache(erased):
     invalidations = []
     router = setup_auth_routes(_auth_manager(delete_result=True))
     handler = _handler(router)
     result = asyncio.run(handler(DeleteUserRequest(username="bob"), _fake_request(invalidations)))
     assert result == {"ok": True}
     assert invalidations == [True], "successful delete must flag the token cache stale"
+    assert erased == [("bob", "admin")]
 
 
-def test_refused_delete_does_not_invalidate_cache():
+def test_refused_delete_does_not_invalidate_cache(erased):
     invalidations = []
     router = setup_auth_routes(_auth_manager(delete_result=False))
     handler = _handler(router)
@@ -56,3 +68,4 @@ def test_refused_delete_does_not_invalidate_cache():
         raised = True
     assert raised, "a refused delete should raise (HTTP 400)"
     assert invalidations == [], "a refused delete must not touch the token cache"
+    assert erased == []

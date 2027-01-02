@@ -502,6 +502,22 @@ class UploadHandler:
             logger.error(f"Failed to get upload stats: {e}")
             return {"error": str(e)}
     
+    def delete_owned_by(self, owner: str) -> int:
+        """Delete all uploads of one person, files and index entries."""
+        with self._index_lock:
+            index = self._load_upload_index()
+            gone = {k: v for k, v in index.items() if str(v.get("owner") or "").lower() == owner}
+            for info in gone.values():
+                path = info.get("path")
+                if path and self._inside_upload_dir(path) and os.path.isfile(path):
+                    os.unlink(path)
+            if gone:
+                path = os.path.join(self.upload_dir, "uploads.json")
+                self._atomic_write_json(path, {k: v for k, v in index.items() if k not in gone})
+                # The backup still names the files of this person.
+                shutil.copy2(path, path + ".bak")
+        return len(gone)
+
     def save_upload(self, u: UploadFile, client_ip: str, owner: str = None) -> dict:
         """Save uploaded file with enhanced security and organization."""
         # Rate limiting
@@ -554,6 +570,15 @@ class UploadHandler:
         # Detect content type
         content_type = self.detect_content_type(file_obj, safe_filename)
         
+        # A picture has to start like one. Without python-magic the type above
+        # comes from the name alone.
+        if os.path.splitext(safe_filename.lower())[1] in {'.png', '.jpg', '.jpeg', '.webp', '.gif'}:
+            head = file_obj.read(12)
+            file_obj.seek(0)
+            if not (head.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a"))
+                    or (head[:4] == b"RIFF" and head[8:12] == b"WEBP")):
+                raise HTTPException(400, "This file is not a picture")
+
         # Check if file type is safe
         if not self.is_safe_file_type(content_type, safe_filename):
             raise HTTPException(

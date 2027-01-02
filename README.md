@@ -48,6 +48,14 @@ who built sovereignty from first principles. Your machine, your models, your dat
   - **Extras** -- more to explore, happy if you give it a go!<br>　<sub>image editor · theme editor · file uploads (vision + PDF) · web search · presets · sessions · 2FA</sub>
 
 ## Demo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-app-dark.png">
+    <img src="docs/screenshot-app-light.png" width="800" alt="The MyPaiOS app: a chat answered by granite4:3b on the same computer">
+  </picture><br>
+  <sub>The real app, answered by <code>granite4:3b</code>, a 2.1 GB model running on the same Mac</sub>
+</p>
+
 A full, hover-to-play tour lives on the landing page: **[mypaios.github.io/mypaios](https://mypaios.github.io/mypaios/)** (or clone and open `docs/index.html` in a browser).
 
 <p align="center">
@@ -173,9 +181,11 @@ MyPaiOS at `http://localhost:11434/v1` in Settings.
 ### First run
 
 On first setup, MyPaiOS creates an admin account (`admin` unless
-`PAIOS_ADMIN_USER` is set) and prints a temporary password in the terminal.
-For Docker installs, the same line is in `docker compose logs paios`.
-Use that for the first login, then change it in **Settings**.
+`PAIOS_ADMIN_USER` is set) and asks you for a password. In an unattended setup it makes one and saves it
+in `data/first-login-password.txt`. For Docker installs:
+`docker compose exec paios cat data/first-login-password.txt`.
+Use that for the first login, then change it in **Settings**; the file is then
+removed.
 
 Contributing? See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing, and
 pull request guidelines.
@@ -351,6 +361,40 @@ To expose MyPaiOS on a local network or Tailscale with HTTPS:
    ```
 4. Install the `mkcert` CA on any other device you want to access MyPaiOS from (e.g., for iOS, email the `rootCA.pem` to yourself, install the profile, and trust it in Certificate Trust Settings).
 
+### Headless: use it with no window
+
+Every main feature also runs from the terminal, so scripts and schedules can use
+it. "Headless" only means there is no window; models behave the same as in the app.
+
+```bash
+./venv/bin/python scripts/paios                      # list all 21 commands
+./venv/bin/python scripts/paios chat list            # your model endpoints
+./venv/bin/python scripts/paios chat query "Summarize this idea: ..." --model granite4:3b
+```
+
+Pi can also drive a headless browser: open a page, read it, click, fill a form
+and take a screenshot. Install it once:
+
+```bash
+./venv/bin/pip install playwright==1.60.0
+./venv/bin/python -m playwright install chromium
+```
+
+### Small models that work well
+
+We gave each model the same seven quick checks: call a tool, get the tool's
+arguments right, skip a tool when none is needed, return JSON, do math, follow
+an instruction, and write code. One run each on one Mac, so treat this as a
+starting point, not a benchmark.
+
+| Model | Download | Passed | Good for |
+|---|---:|:---:|---|
+| `granite4:3b` | 2.1 GB | 7 of 7 | Laptops, tool use |
+| `qwen3:8b` | 5.2 GB | 7 of 7 | Everyday default |
+| `lfm2.5:8b` | 5.2 GB | 6 of 7 | Speed |
+| `qwen3.5:4b` | 4.0 GB | 6 of 7 | Small all-rounder |
+| `gemma4:e2b` | 7.5 GB | 5 of 7 | Simple chat |
+
 ### Optional Dependencies
 `requirements-optional.txt` contains packages that unlock extra features. It is not installed by default.
 
@@ -359,6 +403,7 @@ To expose MyPaiOS on a local network or Tailscale with HTTPS:
 | `faster-whisper` | Local speech-to-text (microphone -> text) via the "local" STT provider. |
 | `duckduckgo-search` | DuckDuckGo as a search provider option. |
 | `PyMuPDF` | PDF page rendering in the side viewer panel and form-filling. (Note: AGPL-3.0) |
+| `playwright` | Headless browser for the agent. Also run `python -m playwright install chromium`. |
 | `markitdown` | Office/EPUB document text extraction (converts .docx/.xlsx/.pptx/.xls/.epub to Markdown). |
 
 ## Security Notes
@@ -377,6 +422,7 @@ MyPaiOS is a self-hosted workspace with powerful local tools: shell access, file
 - Keep ChromaDB, SearXNG, ntfy, Ollama, vLLM, llama.cpp, databases, and raw model/provider APIs internal-only. Expose only the authenticated MyPaiOS web/API entrypoint through your trusted proxy or private access layer.
 - Before publishing a fork, run `git status --short` and confirm no private files from `.env`, `data/`, `logs/`, uploads, backups, or local databases are staged.
 
+See [PRIVACY.md](PRIVACY.md) for what is kept and what can leave your computer.
 See [SECURITY.md](SECURITY.md) for the reporting policy and
 [THREAT_MODEL.md](THREAT_MODEL.md) for the trust boundary.
 

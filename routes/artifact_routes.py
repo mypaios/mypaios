@@ -47,7 +47,10 @@ _ARTIFACT_CSP = (
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; "
     "style-src 'self' 'unsafe-inline' https:; "
     "img-src * data: blob:; font-src * data:; connect-src *; media-src * data: blob:; "
-    "frame-ancestors 'self'"
+    "frame-ancestors 'self'; "
+    # Same isolation as the preview iframe. Without it "open in a new tab" would
+    # run the page on the app's own origin, with the user's session.
+    "sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads"
 )
 
 _REACT_LANGS = {"jsx", "tsx", "react"}

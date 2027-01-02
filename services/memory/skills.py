@@ -25,7 +25,7 @@ import os
 import time
 from typing import Dict, Iterable, List, Optional
 
-from .skill_format import Skill, slugify
+from .skill_format import Skill, _as_bool, _as_float, _as_list, slugify
 
 logger = logging.getLogger(__name__)
 
@@ -629,6 +629,52 @@ class SkillsManager:
                     full = os.path.join(root, f)
                     z.write(full, os.path.join(name, os.path.relpath(full, d)))
         return buf.getvalue()
+
+    def restore_skill(self, data: Dict, owner: Optional[str] = None) -> Dict:
+        """Write one skill from a backup (the shape of ``Skill.to_dict``).
+
+        The folder comes from the cleaned category and name, never from the
+        ``path`` in the backup. Trust to run scripts is not restored: it has to
+        be given again on this computer."""
+        def text(key: str, default: str = "") -> str:
+            value = data.get(key)
+            return default if value in (None, "") else str(value)
+
+        base = name = slugify(text("name") or text("title") or "skill")
+        taken = {s["name"] for s in self.load_all()}
+        i = 2
+        while name in taken:
+            name = f"{base}-{i}"
+            i += 1
+        sk = Skill(
+            name=name,
+            description=text("description") or text("title"),
+            version=text("version", "1.0.0"),
+            category=text("category", "general"),
+            tags=_as_list(data.get("tags")),
+            platforms=_as_list(data.get("platforms")),
+            requires_toolsets=_as_list(data.get("requires_toolsets")),
+            fallback_for_toolsets=_as_list(data.get("fallback_for_toolsets")),
+            status=text("status", "draft"),
+            confidence=_as_float(data.get("confidence"), 0.8),
+            source=text("source", "imported"),
+            teacher_model=text("teacher_model") or None,
+            owner=owner,
+            when_to_use=text("when_to_use") or text("problem"),
+            procedure=_as_list(data.get("procedure") or data.get("steps")),
+            pitfalls=_as_list(data.get("pitfalls")),
+            verification=_as_list(data.get("verification")),
+            body_extra=text("body_extra"),
+            allowed_tools=_as_list(data.get("allowed_tools")),
+            license=text("license"),
+            disable_model_invocation=_as_bool(data.get("disable_model_invocation"), False),
+            user_invocable=_as_bool(data.get("user_invocable"), True),
+            trusted_exec=False,
+        )
+        if data.get("created"):
+            sk.created = str(data["created"])
+        self._write_skill(sk)
+        return sk.to_dict()
 
     def import_skill_zip(self, data: bytes, owner: Optional[str] = None,
                          *, default_category: str = "imported") -> Dict:

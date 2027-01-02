@@ -1817,7 +1817,7 @@ def setup_gallery_routes() -> APIRouter:
                 resp = await client.post(chat_url, json=payload, headers=h)
                 if resp.status_code != 200:
                     body = resp.text[:500]
-                    logger.error(f"Vision model {resp.status_code}: {body}")
+                    logger.error("Vision model returned HTTP %s", resp.status_code)
                     return {"error": f"Vision model returned {resp.status_code}: {body[:200]}"}
                 data = resp.json()
                 # Anthropic returns content[0].text, OpenAI returns choices[0].message.content

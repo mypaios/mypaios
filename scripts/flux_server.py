@@ -35,7 +35,7 @@ MODEL_ID = os.getenv("FLUX_MODEL_ID", "z-image-turbo")
 FAMILY = os.getenv("FLUX_FAMILY", "z_image").lower()  # "z_image" | "flux"
 QUANTIZE = int(os.getenv("FLUX_QUANTIZE", "4"))
 
-app = FastAPI(title="PiAOS FLUX server")
+app = FastAPI(title="PiAOS FLUX server", docs_url=None, redoc_url=None, openapi_url=None)
 _flux = None
 _load_lock = threading.Lock()
 _gen_lock = threading.Lock()   # serialize generations (avoid memory spikes)

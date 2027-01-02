@@ -882,7 +882,6 @@ function initializeEventListeners() {
   const toolCompareBtn = el('tool-compare-btn');
   if (toolCompareBtn) {
     toolCompareBtn.addEventListener('click', () => {
-      if (window.expandSection) window.expandSection('tools-section');
       if (compareModule) {
         if (compareModule.isActive()) {
           // Already active — toggle off
@@ -903,7 +902,6 @@ function initializeEventListeners() {
   const toolResearchBtn = el('tool-research-btn');
   if (toolResearchBtn) {
     toolResearchBtn.addEventListener('click', () => {
-      if (window.expandSection) window.expandSection('tools-section');
       researchPanelModule.toggle();
     });
   }
@@ -912,7 +910,6 @@ function initializeEventListeners() {
   const toolCookbookBtn = el('tool-cookbook-btn');
   if (toolCookbookBtn) {
     toolCookbookBtn.addEventListener('click', async () => {
-      if (window.expandSection) window.expandSection('system-section');
       if (!cookbookModule) return;
       // Try minimized→restore or open→minimize via the manager first
       const Modals = await import('./js/modalManager.js');
@@ -927,7 +924,6 @@ function initializeEventListeners() {
   const toolDoclibBtn = el('tool-doclib-btn');
   if (toolDoclibBtn) {
     toolDoclibBtn.addEventListener('click', () => {
-      if (window.expandSection) window.expandSection('knowledge-section');
       if (_closeCompareIfActive()) return;
       if (documentModule) {
         if (documentModule.isLibraryOpen()) {
@@ -943,7 +939,6 @@ function initializeEventListeners() {
   const toolGalleryBtn = el('tool-gallery-btn');
   if (toolGalleryBtn) {
     toolGalleryBtn.addEventListener('click', async () => {
-      if (window.expandSection) window.expandSection('tools-section');
       if (!galleryModule) return;
       const Modals = await import('./js/modalManager.js');
       if (!Modals.toggle('gallery-modal')) {
@@ -968,7 +963,6 @@ function initializeEventListeners() {
   // Files (drive sync & name search — the former Agents panel)
   const filesBtn = el("tool-files-btn");
   if (filesBtn) filesBtn.addEventListener("click", () => {
-    if (window.expandSection) window.expandSection('knowledge-section');
     if (agentsModule) agentsModule.togglePanel();
   });
 
@@ -976,7 +970,6 @@ function initializeEventListeners() {
   const localAIBtns = [el("rail-local-ai"), el("tool-local-ai-btn")].filter(Boolean);
   localAIBtns.forEach(btn => {
     btn.addEventListener("click", () => {
-      if (window.expandSection) window.expandSection('system-section');
       if (localAIModule) localAIModule.togglePanel();
     });
   });
@@ -1012,7 +1005,6 @@ function initializeEventListeners() {
   const activityBtns = [el("rail-activity"), el("tool-activity-btn")].filter(Boolean);
   activityBtns.forEach(btn => {
     btn.addEventListener("click", () => {
-      if (window.expandSection) window.expandSection('system-section');
       if (activityModule) activityModule.togglePanel();
     });
   });
@@ -1037,14 +1029,12 @@ function initializeEventListeners() {
   // Storage — disks, model storage, Pi footprint
   const storageBtn = el("tool-storage-btn");
   if (storageBtn) storageBtn.addEventListener("click", () => {
-    if (window.expandSection) window.expandSection('system-section');
     if (storagePanelModule) storagePanelModule.togglePanel();
   });
 
   // Video — local video analysis (upload, digest, ask in chat)
   const videoBtn = el("tool-video-btn");
   if (videoBtn) videoBtn.addEventListener("click", () => {
-    if (window.expandSection) window.expandSection('knowledge-section');
     if (videoHubModule) videoHubModule.togglePanel();
   });
 
@@ -1104,7 +1094,6 @@ function initializeEventListeners() {
   const toolNotesBtn = el('tool-notes-btn');
   if (toolNotesBtn) {
     toolNotesBtn.addEventListener('click', () => {
-      if (window.expandSection) window.expandSection('knowledge-section');
       if (notesModule) {
         notesModule.togglePanel();
       }
@@ -1327,6 +1316,7 @@ function initializeEventListeners() {
     .then(r => r.json())
     .then(d => {
       window._isAdmin = !!d.is_admin;
+      if (!modelsModule.getCachedItems().length) modelsModule.refreshModels();
       if (d.is_admin && userBarAdmin) userBarAdmin.style.display = '';
       const userBarName = el('user-bar-name');
       const userBarAvatar = el('user-bar-avatar');
@@ -4133,7 +4123,7 @@ function startPAIOSApp() {
     const hasModels = modelsBox && modelsBox.querySelector('.models-row');
     if (!hasModels) {
       const tip = document.getElementById('welcome-tip');
-      if (tip) tip.textContent = 'Add an AI endpoint from Settings in the sidebar, or paste an endpoint/API key into the chat.';
+      if (tip) tip.textContent = '';
     }
   }).catch(() => {});
   modelsModule.refreshProviders();

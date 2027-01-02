@@ -185,3 +185,40 @@ def test_dotted_python_import_paths_are_not_autolinked(node_available):
     assert 'href="https://imblearn.com' not in html
     assert 'href="https://sklearn.me' not in html
     assert 'href="https://example.com/docs"' in html
+
+
+def _event_handlers(html: str) -> list:
+    from html.parser import HTMLParser
+
+    found = []
+
+    class _P(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            found.extend((tag, k) for k, _ in attrs if k.startswith("on"))
+
+    _P().feed(html)
+    return found
+
+
+@pytest.mark.parametrize("text", [
+    # a finished block dropped into a link address would end the attribute
+    '[hi](https://x/<a title=" onfocus=hit() autofocus x=">y</a>)',
+    # text that names a placeholder by hand
+    '<a title="___ALLOWED_HTML_1___">x</a> <a title=" onmouseover=hit() x=">y</a>',
+    # "$`" means "everything before the match" in a replacement string
+    'x " autofocus onfocus="hit()" y="\n\n```py\na $` b\n```',
+])
+def test_finished_blocks_cannot_break_out_of_an_attribute(node_available, text):
+    assert _event_handlers(_run_markdown_case(text)) == []
+
+
+def test_dollar_signs_in_code_stay_as_written(node_available):
+    html = _run_markdown_case("before\n\n```js\na.replace(x, '$&$`$1')\n```")
+    assert html.count("before") == 1
+    assert "$&amp;$`$1" in html
+
+
+def test_code_inside_details_is_restored(node_available):
+    html = _run_markdown_case("<details><summary>More</summary>\n\n```js\nlet a=1\n```\n</details>")
+    assert "let a=1" in html.replace("&#61;", "=")
+    assert "___" not in html

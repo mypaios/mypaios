@@ -234,7 +234,7 @@
           <ul class="sub">
             <li><a href="#models"><span class="ico">🧠</span>Models &amp; picker</a></li>
             <li><a href="#providers"><span class="ico">☁️</span>Cloud APIs &amp; costs</a></li>
-            <li><a href="#cli-models"><span class="ico">⌨️</span>CLI models (subscriptions)</a></li>
+            <li><a href="#cli-models"><span class="ico">⌨️</span>Codex CLI model</a></li>
           </ul>
         </li>
         <li class="navgroup">
@@ -372,7 +372,7 @@
         <h3>2 · Sign in</h3>
         <details class="acc"><summary>Steps to log in <span class="stepcount">3 steps</span><span class="chev">›</span></summary>
         <div class="body"><ol class="steps">
-          <li>Enter your <b>username</b> (<code>admin</code>) and password. The temporary password was shown once during setup — change it in <b>Settings → Account</b>.</li>
+          <li>Enter your <b>username</b> (<code>admin</code>) and password. You chose it during setup. With Docker it is in <code>data/first-login-password.txt</code> — change it in <b>Settings → Account</b>.</li>
           <li>Leave <b>"Remember me"</b> checked to stay signed in for <b>90 days</b> on this device (no password stored — just a secure token).</li>
           <li>Click <b>Sign in</b>. You land in the Chat view.</li>
         </ol></div></details>
@@ -720,14 +720,14 @@ http://127.0.0.1:7860/gallery    /library  /cookbook  /memory</pre></div>
       <!-- ===================== MODELS ===================== -->
       <section id="models">
         <h2><span class="emoji">🧠</span>Models &amp; the picker</h2>
-        <p class="secsub">Pi can run many models. Local ones are free and private; your CLI subscriptions and cloud APIs are optional extras.</p>
+        <p class="secsub">Pi can run many models. Local ones are free and private; the Codex CLI and cloud APIs are optional extras.</p>
 
         <h3>Three kinds of models</h3>
         <p>The model picker now groups models by where they run:</p>
         <table>
           <tr><th>Kind</th><th>What it is</th><th>Cost</th></tr>
           <tr><td><b>Local (Ollama)</b></td><td>Runs on your Mac — the default. Install via <a href="#localai">Local AI</a>.</td><td>Free &amp; private</td></tr>
-          <tr><td><b>CLI — your subscriptions</b></td><td><code>claude-cli</code> &amp; <code>codex-cli</code> answer through the CLI tools installed on this Mac. See <a href="#cli-models">CLI models</a>.</td><td>Covered by the subscription you already pay</td></tr>
+          <tr><td><b>Codex CLI</b></td><td><code>codex-cli</code> answers through the Codex tool installed on this Mac. See <a href="#cli-models">Codex CLI model</a>.</td><td>Depends on your Codex login</td></tr>
           <tr><td><b>Cloud APIs</b></td><td>OpenAI, Anthropic, OpenRouter &amp; more — appear once you add your key. See <a href="#providers">Cloud APIs &amp; what they cost</a>.</td><td>Pay-as-you-go — Pi tracks every reply's cost</td></tr>
         </table>
 
@@ -755,7 +755,7 @@ http://127.0.0.1:7860/gallery    /library  /cookbook  /memory</pre></div>
           <li><b>Advanced:</b> <a href="#cookbook">Cookbook</a> — download &amp; serve any Hugging Face model.</li>
           <li><b>Cloud:</b> sidebar → <b>Models</b> → <b>"Add API provider…"</b> (or Settings → Add Models → API) — pick a preset, paste your key. Full walkthrough in <a href="#providers">Cloud APIs &amp; what they cost</a>.</li>
         </ul>
-        <div class="call c-warn"><span class="ct">Cloud reality check</span> A ChatGPT or Google "Ultra" <i>subscription</i> still can't be pasted in as an API key — those are app subscriptions, not keys. But there's a new door: if <b>Claude Code</b> or <b>Codex</b> is installed on this Mac, the <a href="#cli-models">CLI models</a> group uses those subscriptions directly — no key at all. For everything else, use a developer <b>API key</b> (see <a href="#providers">Cloud APIs</a>).</div>
+        <div class="call c-warn"><span class="ct">Cloud reality check</span> A Claude, ChatGPT or Google <i>subscription</i> can't be used as an API key — those are app subscriptions, not keys. Use a developer <b>API key</b> (see <a href="#providers">Cloud APIs</a>).</div>
       </section>
 
       <!-- ===================== CLOUD PROVIDERS & COSTS ===================== -->
@@ -774,7 +774,7 @@ http://127.0.0.1:7860/gallery    /library  /cookbook  /memory</pre></div>
 
         <div class="call c-tip"><span class="ct">Start with OpenRouter</span> One key unlocks <b>400+ models</b> (GPT, Claude, Gemini, Llama, DeepSeek…) with built-in pricing — the easiest way to try cloud models without juggling a key per provider.</div>
 
-        <div class="call c-note"><span class="ct">Two doors without a classic key</span> <b>Ollama Cloud</b> is a normal endpoint preset (the key comes from your ollama.com account). <b>GitHub Copilot</b> is different — like the <a href="#cli-models">CLI models</a>, it rides a subscription rather than an API key: click <b>Connect GitHub Copilot</b> (or type <code>/setup copilot</code>), enter the short device code on github.com, and Copilot's models join your picker.</div>
+        <div class="call c-note"><span class="ct">Two doors without a classic key</span> <b>Ollama Cloud</b> is a normal endpoint preset (the key comes from your ollama.com account). <b>GitHub Copilot</b> is different — like the <a href="#cli-models">Codex CLI model</a>, it rides a subscription rather than an API key: click <b>Connect GitHub Copilot</b> (or type <code>/setup copilot</code>), enter the short device code on github.com, and Copilot's models join your picker.</div>
 
         <h3>💰 Cost tracking — already on</h3>
         <ul>
@@ -788,26 +788,27 @@ http://127.0.0.1:7860/gallery    /library  /cookbook  /memory</pre></div>
 
       <!-- ===================== CLI MODELS ===================== -->
       <section id="cli-models">
-        <h2><span class="emoji">⌨️</span>CLI models — use your subscriptions</h2>
+        <h2><span class="emoji">⌨️</span>Codex CLI model</h2>
         <p class="feature-meta"><span class="badge b-local">local</span><span class="badge b-new">new</span></p>
-        <p class="secsub">Already pay for Claude Code or ChatGPT/Codex? Use those subscriptions as chat models inside Pi — with no API key at all.</p>
+        <p class="secsub">Already use Codex on this Mac? Pi can chat through it.</p>
 
-        <p>The model picker has a group called <b>"CLI — your subscriptions"</b> with two entries: <code>claude-cli</code> (answers via your <b>Claude Code</b> subscription) and <code>codex-cli</code> (answers via your <b>ChatGPT/Codex</b> subscription). Pick one and chat normally — the reply comes from the CLI tool installed on this Mac, billed to the subscription you already have. Signing in stays with each CLI's own login; Pi never sees or stores any credentials. If <b>gemini-cli</b> is installed, it appears in the group automatically too.</p>
+        <p>Pick <code>codex-cli</code> in the model picker and chat normally — the reply comes from the Codex tool installed on this Mac. Signing in stays with Codex's own login; Pi never sees or stores any credentials. Your use is covered by OpenAI's terms, so check them first.</p>
+        <div class="call c-warn"><span class="ct">Claude and Gemini</span> <code>claude-cli</code> and <code>gemini-cli</code> were removed. Anthropic does not permit other apps to send requests through Claude plans, and Google restricts other software from using the Gemini CLI sign-in. Use an <a href="#providers">API key</a> for both.</div>
 
-        <details class="acc" open><summary>Chat with a CLI model <span class="stepcount">3 steps</span><span class="chev">›</span></summary>
+        <details class="acc" open><summary>Chat with Codex <span class="stepcount">3 steps</span><span class="chev">›</span></summary>
         <div class="body"><ol class="steps">
-          <li>Click the <b>model picker</b> in the composer and find the <b>CLI — your subscriptions</b> group.</li>
-          <li>Pick <code>claude-cli</code> or <code>codex-cli</code> and ask your question.</li>
-          <li>The answer arrives <b>all at once</b> when the CLI finishes — that's normal for these models, not a hang.</li>
+          <li>Click the <b>model picker</b> in the composer.</li>
+          <li>Pick <code>codex-cli</code> and ask your question.</li>
+          <li>The answer arrives <b>all at once</b> when the CLI finishes — that's normal for this model, not a hang.</li>
         </ol></div></details>
 
         <table>
           <tr><th>Good to know</th><th>Why</th></tr>
-          <tr><td><b>No API key, ever</b></td><td>Auth lives in each CLI's own login (you signed in to Claude Code / Codex once; Pi just talks to them).</td></tr>
+          <tr><td><b>No key in Pi</b></td><td>Codex uses its own login. Pi just talks to it.</td></tr>
           <tr><td><b>No streaming</b></td><td>Replies don't type out word-by-word — they appear in one go, and take as long as the CLI takes.</td></tr>
           <tr><td><b>Best for</b></td><td>Quality-over-speed questions: hard reasoning, careful writing, a tough code review.</td></tr>
         </table>
-        <div class="call c-tip"><span class="ct">Tip</span> For quick back-and-forth, a local model still feels snappier. Reach for a CLI model when you want a frontier-quality answer and don't mind waiting for it.</div>
+        <div class="call c-tip"><span class="ct">Tip</span> For quick back-and-forth, a local model still feels snappier. Reach for Codex when you want a frontier-quality answer and don't mind waiting for it.</div>
       </section>
 
       <!-- ===================== DEEP RESEARCH ===================== -->
@@ -2019,7 +2020,7 @@ launchctl load -w ~/Library/LaunchAgents/com.piaos.paios.plist</pre></div>
                 <li>🎬 <b>Local video analysis</b> — drop a video into chat (or use the new Knowledge → Video tab); keyframes + speech transcript merge into a timestamped digest you can chat with — answers cite [mm:ss]</li>
                 <li>🎬 Per-video digest view, one-click re-analyze, uploads up to 512&nbsp;MB — all processed on your Mac</li>
                 <li>🧠 New models: <b>qwen3-vl</b> vision family + <b>qwen3.6</b> research models</li>
-                <li>⌨️ <b>CLI models</b> — use your Claude Code / Codex subscriptions as chat models, no API key (gemini-cli joins automatically if installed)</li>
+                <li>⌨️ <b>CLI models</b> — use your Claude Code / Codex subscriptions as chat models, no API key <i>(Claude and Gemini removed December 2026; use an API key)</i></li>
                 <li>☁️ Cloud provider groundwork: <b>"Add API provider…"</b> shortcut (11 presets incl. OpenRouter) + real cost tracking — every cloud reply priced, spend recorded per message &amp; per chat; local stays free</li>
                 <li>🖥️ UI: stable scrolling (bounce bug removed), uniform typography, collapsible sidebar sections, welcome-screen fix</li>
                 <li>🛠️ Reliability: research engine timeouts fixed + model probe no longer stalls on cold load</li>
@@ -2295,7 +2296,7 @@ launchctl load -w ~/Library/LaunchAgents/com.piaos.paios.plist</pre></div>
     ["#slash-commands","🪄","Slash commands","Type / — ~60 quick commands for everything"],
     ["#personas","🎭","Personas & Group chat","Custom characters; multi-model conversations"],
     ["#models","🧠","Models","Local, CLI & cloud — pick who answers"],
-    ["#cli-models","⌨️","CLI models","Claude Code & Codex subscriptions in chat"],
+    ["#cli-models","⌨️","Codex CLI model","Chat through your Codex login"],
     ["#providers","☁️","Cloud APIs & costs","Add your key; every reply priced"],
     ["#localai","⬡","Local AI hub","One-click install models"],
     ["#brain","🧩","Brain & RAG","Answer from your own notes"],

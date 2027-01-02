@@ -83,7 +83,7 @@ def update_database():
         if not os.path.isabs(db_path):
             db_path = os.path.join(os.path.dirname(__file__), db_path)
     
-    print(f"Updating database at: {DATABASE_URL}")
+    print(f"Updating database: {engine.url.render_as_string(hide_password=True)}")
     
     # Start a transaction
     db = SessionLocal()

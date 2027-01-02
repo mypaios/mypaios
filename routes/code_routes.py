@@ -204,7 +204,8 @@ def setup_code_routes() -> APIRouter:
 
     @router.get("/context")
     def context(path: str = Query(...), rebuild: bool = Query(False),
-                request: Request = None, owner: str = Depends(get_current_user)):
+                request: Request = None, owner: str = Depends(get_current_user),
+                _a: str = Depends(require_admin)):
         if not path or not os.path.isdir(os.path.expanduser(path)):
             raise HTTPException(400, f"not a folder: {path}")
         ctx = repomap.build_context(path, rebuild=rebuild)
@@ -272,7 +273,7 @@ def setup_code_routes() -> APIRouter:
             async def _g():
                 from services import activity
                 act_id = activity.register("code", model, os.path.basename(path),
-                                           ref=job_sid, cancel=lambda: code_jobs.cancel(job_sid))
+                                           ref=job_sid, owner=owner, cancel=lambda: code_jobs.cancel(job_sid))
                 try:
                     yield "data: " + json.dumps({"type": "start", "model": model, "root": ctx["root"]}) + "\n\n"
                     async for ev in stream_agent_loop(
@@ -306,7 +307,7 @@ def setup_code_routes() -> APIRouter:
 
     @router.get("/job")
     def chat_job_status(sid: str = Query(...), request: Request = None,
-                        owner: str = Depends(get_current_user)):
+                        _a: str = Depends(require_admin)):
         """Is there a detached run going for this window? Lets the UI show 'still
         working' and decide whether to re-attach on reopen."""
         from services.code import jobs as code_jobs
@@ -324,7 +325,7 @@ def setup_code_routes() -> APIRouter:
     from services.code import sessions as sess_store
 
     @router.get("/sessions")
-    def list_code_sessions(request: Request, owner: str = Depends(get_current_user)):
+    def list_code_sessions(request: Request, _a: str = Depends(require_admin)):
         from services.code import jobs as code_jobs
         sessions = sess_store.list_sessions()
         for s in sessions:
@@ -332,7 +333,7 @@ def setup_code_routes() -> APIRouter:
         return {"sessions": sessions, "max": sess_store.MAX_SESSIONS}
 
     @router.get("/sessions/{sid}")
-    def get_code_session(sid: str, request: Request, owner: str = Depends(get_current_user)):
+    def get_code_session(sid: str, request: Request, _a: str = Depends(require_admin)):
         s = sess_store.get_session(sid)
         if not s:
             raise HTTPException(404, "session not found")

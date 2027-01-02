@@ -1809,6 +1809,30 @@ async def stream_llm_with_fallback(candidates, messages, **kwargs):
         yield f'event: error\ndata: {json.dumps({"error": "No model endpoint configured", "status": 503})}\n\n'
         return
 
+    # Spend policy, applied to the AUTOMATIC fallbacks only. cands[0] is the
+    # model the user actually selected and is left exactly where it is —
+    # silently rerouting (or budget-blocking) an explicit choice would be worse
+    # than the spend it saves. The tail is ordered local → free → cheapest
+    # paid, and money-costing entries are dropped when no allowance remains, so
+    # a failed local primary can't quietly fail over onto a paid model.
+    # Routing-only kwargs: popped here so they never reach stream_llm, which
+    # doesn't accept them.
+    _owner = kwargs.pop("owner", None)
+    _allow_paid = kwargs.pop("allow_paid", True)
+    if len(cands) > 1:
+        try:
+            from services.routing import filter_for_spend
+            cands, _spend_notes = filter_for_spend(
+                cands, owner=_owner, allow_paid=_allow_paid
+            )
+            for _n in _spend_notes:
+                logger.info(
+                    "[fallback] skipping %s (%s): %s",
+                    _n["model"], _n["tier_name"], _n["dropped_reason"],
+                )
+        except Exception as _e:
+            logger.debug(f"[fallback] spend policy skipped: {_e}")
+
     primary_model = cands[0][1]
     last_error = None
     for i, (url, model, headers) in enumerate(cands):

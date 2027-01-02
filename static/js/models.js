@@ -125,7 +125,7 @@ function _buildModelRow(mid, url, displayName, endpointId, offline, modelType) {
     badge.className = 'model-type-badge';
     badge.textContent = 'IMG';
     badge.title = 'Image generation model';
-    badge.style.cssText = 'font-size:0.65em;padding:1px 4px;border-radius:3px;background:var(--accent,#7c3aed);color:#fff;margin-left:6px;vertical-align:middle;';
+    badge.style.cssText = 'font-size:0.65em;padding:1px 4px;border-radius:3px;background:var(--accent,#7c3aed);color:var(--on-accent,#fff);margin-left:6px;vertical-align:middle;';
     span.appendChild(badge);
   }
 
@@ -551,10 +551,12 @@ export async function refreshModels(force = false) {
     if (!_cachedItems || _cachedItems.length === 0) {
       const noModels = document.createElement('div');
       noModels.className = 'models-empty-state';
-      if (window._isAdmin) {
+      if (window._isAdmin === undefined) {
+        // Admin status is still loading; app.js re-renders when it is known.
+        noModels.innerHTML = '<span class="muted">No models yet</span>';
+      } else if (window._isAdmin) {
         noModels.innerHTML = '<span class="muted">No models found</span><br>'
-          + '<a href="#" onclick="document.getElementById(\'user-bar-admin\')?.click();return false;" class="accent-link">Open Admin to add endpoints</a>'
-          + '<br><span class="muted-sm">Type /setup for Local models or API setup.</span>';
+          + '<span class="muted-sm">Find them from the welcome screen, or type /setup.</span>';
       } else {
         noModels.innerHTML = '<span class="muted">No models available</span><br>'
           + '<span class="muted-sm">Ask an admin to configure model endpoints</span>';
@@ -562,13 +564,13 @@ export async function refreshModels(force = false) {
       box.appendChild(noModels);
       // No endpoints yet: keep the welcome screen focused on first setup.
       const welcomeSub = document.getElementById('welcome-sub');
-      if (welcomeSub) welcomeSub.innerHTML = 'Type <span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Click to launch setup">/setup</span> to get started.';
+      if (welcomeSub) welcomeSub.innerHTML = 'No model connected yet. Pick a way below, or type <span class="setup-trigger-link" style="color:var(--accent,var(--red));font-weight:600;cursor:pointer;text-decoration:underline;" title="Click to launch setup">/setup</span>.';
       const welcomeTip = document.getElementById('welcome-tip');
-      if (welcomeTip) welcomeTip.textContent = 'Type /setup, then choose Local models or API.';
+      if (welcomeTip) welcomeTip.textContent = '';
     } else {
       // Configured installs should feel ready, not stuck in onboarding.
       const welcomeSub = document.getElementById('welcome-sub');
-      if (welcomeSub) welcomeSub.textContent = 'Yours for the voyage.';
+      if (welcomeSub) welcomeSub.textContent = 'Your AI OS. Every model. Zero cloud.';
       const welcomeTip = document.getElementById('welcome-tip');
       if (welcomeTip) {
         const tips = window.innerWidth <= 768
@@ -588,6 +590,8 @@ export async function refreshModels(force = false) {
         welcomeTip.textContent = tips[Math.floor(Math.random() * tips.length)];
       }
     }
+    window._paiosHasModels = !!(_cachedItems && _cachedItems.length);
+    document.dispatchEvent(new CustomEvent('paios:models'));
   } catch (e) {
     console.error(e);
     box.textContent = '(render failed: ' + e.message + ')';

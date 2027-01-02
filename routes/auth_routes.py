@@ -173,6 +173,13 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
         token = request.cookies.get(SESSION_COOKIE)
         result = auth_manager.status(token)
         result["signup_enabled"] = auth_manager.signup_enabled
+        # Under LOCALHOST_BYPASS there is no session cookie, but the request does
+        # act as a real user. Say so, or the UI tells the owner to "ask an admin".
+        if not result.get("username"):
+            bypass_user = getattr(request.app.state, "loopback_bypass_user", None)
+            user = bypass_user(request) if bypass_user else None
+            if user:
+                result.update(authenticated=True, username=user, is_admin=auth_manager.is_admin(user))
         # Include the caller's effective privileges so the frontend can
         # hide / dim UI controls the user isn't allowed to use. Admins get
         # ADMIN_PRIVILEGES (everything on), regular users get their stored
@@ -348,6 +355,13 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
                     _save_prefs(prefs)
         except Exception as e:
             logger.warning("Failed to rename user prefs %s -> %s: %s", old_username, new_username, e)
+        try:
+            from services import user_activity_log
+            from routes import video_routes
+            user_activity_log.rename_owner(old_username, new_username)
+            video_routes.rename_owner(old_username, new_username)
+        except Exception as e:
+            logger.warning("Failed to rename activity log or video owner %s -> %s: %s", old_username, new_username, e)
 
         ok = auth_manager.rename_user(old_username, new_username, user)
         if not ok:
@@ -406,6 +420,11 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
                 invalidator()
         except Exception:
             pass
+        from core.user_data import erase_user_data
+        stores = getattr(request.app.state, "user_stores", None) or {}
+        failed = await asyncio.to_thread(erase_user_data, body.username, user, others=list(auth_manager.users), **stores)
+        if failed:
+            raise HTTPException(500, "The account is gone, but not all data could be erased: " + ", ".join(failed))
         return {"ok": True}
 
     # ---- Feature visibility (admin-managed) ----

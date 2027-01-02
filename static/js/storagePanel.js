@@ -5,7 +5,7 @@
 let _open = false;
 
 const _el = (id) => document.getElementById(id);
-const _esc = (s) => (s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const _api = (p, o) => fetch(p, Object.assign({ credentials: 'same-origin' }, o || {}));
 const _gb = (n) => (n >= 1000 ? (n / 1000).toFixed(2) + ' TB' : (n >= 10 ? Math.round(n) : n) + ' GB');
 const _pctColor = (p) => p >= 90 ? '#ff5758' : p >= 75 ? '#e0a000' : '#2ecc71';
@@ -95,8 +95,8 @@ function _render(o) {
 
   // ── Pi-related total ──
   const t = o.totals || {};
-  html += `<div style="border:1px solid var(--red,#FF5758);border-left-width:4px;border-radius:8px;padding:9px 12px;font-size:13px;">
-      <b style="color:var(--red,#FF5758);">Pi-related storage: ${_gb(t.pi_related_gb || 0)}</b>
+  html += `<div style="border:1px solid var(--red,#14D4BE);border-left-width:4px;border-radius:8px;padding:9px 12px;font-size:13px;">
+      <b style="color:var(--red,#14D4BE);">Pi-related storage: ${_gb(t.pi_related_gb || 0)}</b>
       <span style="font-size:11px;opacity:.6;"> — ${_esc(t.note || '')}</span>
     </div>`;
 

@@ -6,7 +6,7 @@ let _open = false;
 let _poll = null;
 
 const _el = (id) => document.getElementById(id);
-const _esc = (s) => (s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const _api = (path, opts) => fetch(path, Object.assign({ credentials: 'same-origin' }, opts || {}));
 const _gb = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : (b ? Math.round(b / 1e3) + ' KB' : '');
 

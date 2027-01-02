@@ -773,7 +773,7 @@ function _renderList() {
     }
     if (task.last_run_status) {
       const isErr = task.last_run_status === 'error';
-      const color = isErr ? 'var(--red,#e06c75)' : 'var(--green,#50fa7b)';
+      const color = isErr ? 'var(--color-error, #ff4444)' : 'var(--green,#50fa7b)';
       const result = (task.last_run_result || '').trim();
       const prev = result.length > 200 ? result.slice(0, 200) + '…' : result;
       const lr = document.createElement('div');
@@ -862,9 +862,7 @@ function _btn(label, onClick) {
 }
 
 function _esc(s) {
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
+  return String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 }
 
 // Long-press a task card (mobile) to open its ⋮ actions menu. Hold 500ms;
@@ -1079,7 +1077,7 @@ function _showForm(existing, initTaskType, initTriggerType) {
       const placeholder = taskType === 'research' ? 'What should be researched?' : 'What should the AI do?';
       typeOpts.innerHTML = `
         <label class="task-form-label">${taskType === 'research' ? 'Research question' : 'Prompt'}</label>
-        <textarea id="task-form-prompt" class="task-form-input task-form-textarea" rows="4" placeholder="${placeholder}">${existing?.prompt || ''}</textarea>
+        <textarea id="task-form-prompt" class="task-form-input task-form-textarea" rows="4" placeholder="${placeholder}">${_escHtml(existing?.prompt || '')}</textarea>
       `;
     } else {
       typeOpts.innerHTML = `
@@ -1246,7 +1244,7 @@ function _showForm(existing, initTaskType, initTriggerType) {
           <option value="">Loading…</option>
         </select>
         <label class="task-form-label">Every N occurrences</label>
-        <input type="number" id="task-form-trigger-count" class="task-form-input" min="1" max="1000" value="${existing?.trigger_count || 5}" />
+        <input type="number" id="task-form-trigger-count" class="task-form-input" min="1" max="1000" value="${Number(existing?.trigger_count) || 5}" />
       `;
       _fetchEvents().then(events => {
         const sel = document.getElementById('task-form-event');

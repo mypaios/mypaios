@@ -38,12 +38,12 @@ _BIG_GB = 55.0      # qwen3-coder-next etc.
 # `cancel` callable (the subsystem's own stop primitive — jobs.cancel,
 # agent_runs.stop, research cancel, etc.) so one Stop button covers everything.
 def register(kind: str, model: Optional[str] = None, label: Optional[str] = None,
-             ref: Optional[str] = None, cancel=None) -> int:
+             ref: Optional[str] = None, cancel=None, owner: Optional[str] = None) -> int:
     with _lock:
         sid = next(_counter)
         _sessions[sid] = {"id": sid, "kind": kind, "model": model,
                           "label": (label or "")[:60], "started_at": int(time.time()),
-                          "ref": ref, "_cancel": cancel}
+                          "ref": ref, "_cancel": cancel, "_owner": owner}
         return sid
 
 
@@ -70,15 +70,17 @@ def stop(entry_id: int) -> bool:
         return False
 
 
-def _active() -> List[dict]:
+def _active(viewer: Optional[str] = None, see_all: bool = True) -> List[dict]:
+    # Labels hold the start of a chat or a goal: only the person and the admin see them.
     # Strip the non-serializable cancel callable; expose a `stoppable` flag + ref
     # so the frontend can render a Stop button and send the id back.
     with _lock:
         out = []
         for v in _sessions.values():
+            show = see_all or (viewer and v.get("_owner") == viewer)
             out.append({"id": v["id"], "kind": v["kind"], "model": v.get("model"),
-                        "label": v.get("label"), "started_at": v.get("started_at"),
-                        "ref": v.get("ref"), "stoppable": v.get("_cancel") is not None})
+                        "label": v.get("label") if show else "", "started_at": v.get("started_at"),
+                        "ref": v.get("ref") if show else None, "stoppable": v.get("_cancel") is not None})
         return out
 
 
@@ -119,7 +121,7 @@ def _concurrency() -> dict:
     }
 
 
-def capacity() -> dict:
+def capacity(viewer: Optional[str] = None, see_all: bool = True) -> dict:
     import psutil
     vm = psutil.virtual_memory()
     total = vm.total / 1e9
@@ -132,7 +134,7 @@ def capacity() -> dict:
     gpu_budget = round(total * _METAL_FRACTION, 1)
     avail = max(0.0, min(free, gpu_budget - loaded_gb))
 
-    active = _active()
+    active = _active(viewer, see_all)
     downloads = _downloads()
 
     # human advice

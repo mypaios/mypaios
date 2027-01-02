@@ -133,4 +133,95 @@ def setup_usage_routes() -> APIRouter:
             logger.warning(f"openrouter balance check failed: {type(e).__name__}")
             return {"configured": True, "error": "balance check failed"}
 
+    @router.get("/allowance")
+    async def allowance(request: Request):
+        """Cloud-spend allowance state: granted, spent, remaining.
+
+        The allowance is a pot the user tops up, not a calendar budget —
+        spend is approved per run, so what matters is how much was agreed to
+        and how much of it is gone.
+        """
+        user = get_current_user(request)
+        from services.usage import remaining_allowance
+        from src.settings import get_setting
+        state = remaining_allowance(user)
+        state["enforced"] = bool(get_setting("cloud_spend_enforce"))
+        return state
+
+    @router.get("/route-plan")
+    async def route_plan(request: Request, est_input: int = 2000, est_output: int = 600):
+        """What would Pi use for this run, and why?
+
+        Returns the routing recommendation (local -> free -> cheapest paid)
+        with its reasoning, an order-of-magnitude cost estimate, the
+        alternatives considered, and anything blocked by the allowance -- so a
+        paid run can be confirmed against a real explanation rather than a
+        blind yes/no.
+        """
+        user = get_current_user(request)
+        from services.routing import plan_route
+        from services.usage import remaining_allowance
+        from src.endpoint_resolver import (
+            resolve_chat_fallback_candidates,
+            resolve_endpoint_by_id,
+        )
+        from src.settings import get_setting, get_user_setting
+
+        allowance_state = remaining_allowance(user)
+        # The configured default model first, then its fallback chain. The
+        # chain alone is usually empty, and a recommendation that ignored the
+        # model actually in use wouldn't tell the user anything useful.
+        candidates = []
+        try:
+            ep_id = (get_user_setting(
+                "default_endpoint_id", user or "", get_setting("default_endpoint_id") or ""
+            ) or "").strip()
+            model = (get_user_setting(
+                "default_model", user or "", get_setting("default_model") or ""
+            ) or "").strip()
+            if ep_id:
+                primary = resolve_endpoint_by_id(ep_id, model, owner=user)
+                if primary:
+                    candidates.append(primary)
+        except Exception as e:
+            logger.debug(f"route-plan: default model unresolved: {e}")
+        candidates += resolve_chat_fallback_candidates(owner=user) or []
+        if not candidates:
+            return {
+                "chosen": None,
+                "why": ("No model endpoints are configured yet. Add a local Ollama "
+                        "endpoint, or an OpenRouter key, and this will explain what "
+                        "it would pick and what it would cost."),
+                "needs_approval": False,
+                "alternatives": [],
+                "blocked": [],
+                "allowance": allowance_state,
+                "enforced": bool(get_setting("cloud_spend_enforce")),
+            }
+
+        enforced = bool(get_setting("cloud_spend_enforce"))
+        plan = plan_route(
+            candidates,
+            est_input_tokens=max(1, min(int(est_input or 2000), 2000000)),
+            est_output_tokens=max(1, min(int(est_output or 600), 2000000)),
+            allowance=allowance_state if enforced else None,
+        )
+
+        # The raw rows carry the (url, model, headers) tuple, and those headers
+        # can hold an API key -- strip it rather than serialize it out.
+        def _clean(row):
+            if not row:
+                return None
+            return {k: v for k, v in row.items() if k != "candidate"}
+
+        return {
+            **{k: v for k, v in plan.items()
+               if k not in ("chosen", "alternatives", "blocked")},
+            "chosen": _clean(plan.get("chosen")),
+            "alternatives": [_clean(r) for r in plan.get("alternatives", [])],
+            "blocked": [_clean(r) for r in plan.get("blocked", [])],
+            "allowance": allowance_state,
+            "enforced": enforced,
+        }
+
     return router

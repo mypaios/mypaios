@@ -436,10 +436,18 @@ export function processWithThinking(text) {
   return _useSvgEmoji() ? svgifyEmoji(html) : html;
 }
 
+function _placeholderKey() {
+  const n = new Uint32Array(3);
+  globalThis.crypto.getRandomValues(n);
+  return Array.from(n, (v) => v.toString(36)).join('');
+}
+
 /**
  * Convert markdown to HTML
  */
 export function mdToHtml(src, opts) {
+  // Random per call, so text cannot name a placeholder that belongs to us.
+  const key = _placeholderKey();
   const allowedHtmlBlocks = [];
   const codeBlocks = [];
   const mermaidBlocks = [];
@@ -461,13 +469,13 @@ export function mdToHtml(src, opts) {
     if (lang && lang.toLowerCase() === 'mermaid') {
       const mermaidId = 'mermaid-' + Date.now() + '-' + mermaidBlocks.length;
       const raw = cleaned.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-      const placeholder = `___MERMAID_BLOCK_${mermaidBlocks.length}___`;
+      const placeholder = `___MERMAID_BLOCK_${key}_${mermaidBlocks.length}___`;
       mermaidBlocks.push(`<div class="mermaid-container"><pre class="mermaid" id="${mermaidId}">${escapeHtml(raw)}</pre></div>`);
       return placeholder;
     }
 
     const escaped = cleaned.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-    const placeholder = `___CODE_BLOCK_${codeBlocks.length}___`;
+    const placeholder = `___CODE_BLOCK_${key}_${codeBlocks.length}___`;
 
     const langClass = lang ? ` class="language-${lang}"` : '';
     const runnableLangs = ['python','py','javascript','js','html','bash','sh','shell','zsh'];
@@ -539,14 +547,14 @@ export function mdToHtml(src, opts) {
   // Extract <details>...</details> blocks and replace with placeholders
   // Default to open so agent output is visible
   s = s.replace(/<details>([\s\S]*?)<\/details>/gi, (match) => {
-    const placeholder = `___ALLOWED_HTML_${allowedHtmlBlocks.length}___`;
+    const placeholder = `___ALLOWED_HTML_${key}_${allowedHtmlBlocks.length}___`;
     allowedHtmlBlocks.push(sanitizeAllowedHtml(match.replace(/<details>/i, '<details open>')));
     return placeholder;
   });
 
   // ALSO preserve <a> tags the same way (they're now in the HTML from markdown conversion)
   s = s.replace(/<a\s+[^>]*>.*?<\/a>/gi, (match) => {
-    const placeholder = `___ALLOWED_HTML_${allowedHtmlBlocks.length}___`;
+    const placeholder = `___ALLOWED_HTML_${key}_${allowedHtmlBlocks.length}___`;
     allowedHtmlBlocks.push(sanitizeAllowedHtml(match));
     return placeholder;
   });
@@ -564,7 +572,7 @@ export function mdToHtml(src, opts) {
     s = s.replace(/\\\[([\s\S]*?)\\\]/g, (match, math) => {
       try {
         const raw = math.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-        const placeholder = `___MATH_BLOCK_${mathBlocks.length}___`;
+        const placeholder = `___MATH_BLOCK_${key}_${mathBlocks.length}___`;
         mathBlocks.push(katex.renderToString(raw.trim(), { displayMode: true, throwOnError: false }));
         return placeholder;
       } catch (e) { return match; }
@@ -574,7 +582,7 @@ export function mdToHtml(src, opts) {
     s = s.replace(/\\\(([^\n]*?)\\\)/g, (match, math) => {
       try {
         const raw = math.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-        const placeholder = `___MATH_BLOCK_${mathBlocks.length}___`;
+        const placeholder = `___MATH_BLOCK_${key}_${mathBlocks.length}___`;
         mathBlocks.push(katex.renderToString(raw.trim(), { displayMode: false, throwOnError: false }));
         return placeholder;
       } catch (e) { return match; }
@@ -583,7 +591,7 @@ export function mdToHtml(src, opts) {
     s = s.replace(/\$\$([\s\S]*?)\$\$/g, (match, math) => {
       try {
         const raw = math.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-        const placeholder = `___MATH_BLOCK_${mathBlocks.length}___`;
+        const placeholder = `___MATH_BLOCK_${key}_${mathBlocks.length}___`;
         mathBlocks.push(katex.renderToString(raw.trim(), { displayMode: true, throwOnError: false }));
         return placeholder;
       } catch (e) { return match; }
@@ -592,7 +600,7 @@ export function mdToHtml(src, opts) {
     s = s.replace(/(?<!\$)\$(?!\$)([^\$\n]+?)\$(?!\$)/g, (match, math) => {
       try {
         const raw = math.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-        const placeholder = `___MATH_BLOCK_${mathBlocks.length}___`;
+        const placeholder = `___MATH_BLOCK_${key}_${mathBlocks.length}___`;
         mathBlocks.push(katex.renderToString(raw.trim(), { displayMode: false, throwOnError: false }));
         return placeholder;
       } catch (e) { return match; }
@@ -678,25 +686,20 @@ export function mdToHtml(src, opts) {
   // Remove empty paragraphs
   s = s.replace(/<p><\/p>/g, '');
 
-  // CRITICAL: Restore allowed HTML blocks first
-  allowedHtmlBlocks.forEach((block, index) => {
-    s = s.replace(`___ALLOWED_HTML_${index}___`, block);
+  // Put the finished blocks back. A placeholder inside a tag (say, in a link
+  // address) is dropped: HTML restored there would end the attribute and could
+  // add an event handler. One pass with a function, so "$&" stays plain text.
+  const blocks = { ALLOWED_HTML: allowedHtmlBlocks, MATH_BLOCK: mathBlocks, MERMAID_BLOCK: mermaidBlocks, CODE_BLOCK: codeBlocks };
+  const mark = `___(ALLOWED_HTML|MATH_BLOCK|MERMAID_BLOCK|CODE_BLOCK)_${key}_(\\d+)___`;
+  const tagOrMark = new RegExp(`<[a-zA-Z/!](?:"[^"]*"|'[^']*'|[^'">])*>|${mark}`, 'g');
+  const markOnly = new RegExp(mark, 'g');
+  const restore = (html, depth) => html.replace(tagOrMark, (m, kind, index) => {
+    if (!kind) return m.replace(markOnly, '');
+    const block = blocks[kind][Number(index)] ?? '';
+    // Only these two can hold other blocks, e.g. code inside <details>.
+    return depth < 4 && (kind === 'ALLOWED_HTML' || kind === 'MATH_BLOCK') ? restore(block, depth + 1) : block;
   });
-
-  // Restore math blocks
-  mathBlocks.forEach((block, index) => {
-    s = s.replace(`___MATH_BLOCK_${index}___`, block);
-  });
-
-  // Restore mermaid diagram blocks
-  mermaidBlocks.forEach((block, index) => {
-    s = s.replace(`___MERMAID_BLOCK_${index}___`, block);
-  });
-
-  // CRITICAL: Restore code blocks at the end
-  codeBlocks.forEach((block, index) => {
-    s = s.replace(`___CODE_BLOCK_${index}___`, block);
-  });
+  s = restore(s, 0);
 
   return _useSvgEmoji() ? svgifyEmoji(s, opts) : s;
 }
@@ -766,7 +769,7 @@ export default markdownModule;
 // Mermaid is loaded async so it cannot delay the app shell.
 function initMermaid() {
   if (!window.mermaid || window.__paiosMermaidReady) return;
-  window.mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'loose' });
+  window.mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'strict' });
   window.__paiosMermaidReady = true;
 }
 window.paiosInitMermaid = initMermaid;

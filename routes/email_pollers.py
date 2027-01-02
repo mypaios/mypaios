@@ -29,6 +29,7 @@ from datetime import datetime
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
+from services import writing_style as mail_style
 from src.llm_core import llm_call_async
 
 from routes.email_helpers import (
@@ -291,7 +292,7 @@ async def _auto_summarize_pass_single(days_back: int = 1, account_id: str | None
         if not url or not model:
             return "No model configured"
 
-        writing_style = settings.get("email_writing_style", "")
+        writing_style = mail_style.get(account_owner)
         processed = 0
         already_cached = 0
         too_short = 0

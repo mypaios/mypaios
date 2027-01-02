@@ -5,7 +5,6 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from core.middleware import require_admin
-from src.auth_helpers import get_current_user
 from src.settings import load_settings, save_settings
 from services.gateway import telegram_gateway
 
@@ -14,7 +13,7 @@ def setup_gateway_routes() -> APIRouter:
     router = APIRouter(prefix="/api/gateway", tags=["gateway"])
 
     @router.get("/telegram/status")
-    def tg_status(request: Request, owner: str = Depends(get_current_user)):
+    def tg_status(request: Request, _a: None = Depends(require_admin)):
         # status() exposes flags only — the token itself is never echoed
         return telegram_gateway.status()
 

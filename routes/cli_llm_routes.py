@@ -1,8 +1,13 @@
 # routes/cli_llm_routes.py
-"""CLI models — use locally-installed AI CLIs (claude, codex, gemini) as chat
-backends through an OpenAI-compatible shim, so subscriptions the user already
-pays for (Claude Code Max, ChatGPT/Codex) appear in the model picker with NO
-API key.
+"""CLI models — use a locally-installed Codex CLI as a chat backend through an
+OpenAI-compatible shim.
+
+Claude Code and Gemini CLI are deliberately NOT offered here. Anthropic does not
+permit third-party apps to route requests through Claude plan credentials, and
+Google's Gemini CLI terms restrict third-party use of its sign-in. Use an API
+key for both (Settings → Add Models). Do not add them back without checking:
+  https://code.claude.com/docs/en/legal-and-compliance
+  https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/tos-privacy.md
 
 Exposes:
     GET  /cli/v1/models            — which CLI backends are installed
@@ -28,24 +33,18 @@ logger = logging.getLogger(__name__)
 # CLI registry: model-id → how to invoke it. Prompt is passed on stdin to
 # avoid argv length limits and shell quoting issues (argv list, shell=False).
 _CLIS = {
-    "claude-cli": {
-        "binary": "claude",
-        "label": "Claude (Claude Code subscription)",
-        "args": ["-p", "--output-format", "text"],
-        "stdin_prompt": True,
-    },
     "codex-cli": {
         "binary": "codex",
         "label": "Codex (ChatGPT subscription)",
         "args": ["exec", "--skip-git-repo-check", "-"],
         "stdin_prompt": True,
     },
-    "gemini-cli": {
-        "binary": "gemini",
-        "label": "Gemini (Google subscription)",
-        "args": ["-p"],
-        "stdin_prompt": True,
-    },
+}
+
+# Removed backends → what to tell someone whose saved chat still points at one.
+_REMOVED = {
+    "claude-cli": "Claude through a Claude plan was removed. Add an Anthropic API key in Settings → Add Models.",
+    "gemini-cli": "Gemini through a Google plan was removed. Add a Gemini API key in Settings → Add Models.",
 }
 
 _TIMEOUT_SEC = 600
@@ -135,6 +134,8 @@ def setup_cli_llm_routes() -> APIRouter:
     async def chat_completions(request: Request):
         body = await request.json()
         model = (body.get("model") or "").strip()
+        if model in _REMOVED:
+            return JSONResponse(status_code=410, content={"error": {"message": _REMOVED[model]}})
         cfg = _available().get(model)
         if not cfg:
             return JSONResponse(status_code=404, content={"error": {

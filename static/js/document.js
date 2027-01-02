@@ -10,6 +10,7 @@ import uiModule from './ui.js';
 import sessionModule from './sessions.js';
 import emojiPicker from './emojiPicker.js';
 import markdownModule from './markdown.js';
+import { _sanitizeHtml } from './emailLibrary/utils.js';
 import codeRunnerModule from './codeRunner.js';
 import { langIcon } from './langIcons.js';
 import spinnerModule from './spinner.js';
@@ -272,8 +273,9 @@ import * as Modals from './modalManager.js';
       if (doc.sessionId && curSession && doc.sessionId !== curSession) continue;
       _anyTab = true;
       const isActive = id === activeDocId;
-      const title = doc.title || 'Untitled';
-      const shortTitle = title.length > 24 ? title.slice(0, 22) + '...' : title;
+      const rawTitle = String(doc.title || 'Untitled');
+      const title = _esc(rawTitle);
+      const shortTitle = _esc(rawTitle.length > 24 ? rawTitle.slice(0, 22) + '...' : rawTitle);
       const menuBtn = `<button class="doc-tab-menu-btn" data-doc-id="${id}" title="Document actions"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="19" r="2.5"/></svg></button>`;
       const ver = doc.version || doc.version_count || 1;
       const verChip = `<span class="doc-tab-version" data-doc-id="${id}" title="Version history">v${ver}</span>`;
@@ -900,7 +902,7 @@ import * as Modals from './modalManager.js';
       });
     } catch (e) {
       overlay.querySelector('#pdf-export-body').innerHTML =
-        `<div style="color:#c00;">Failed to load preview: ${(e && e.message) || e}</div>`;
+        `<div style="color:#c00;">Failed to load preview: ${_esc((e && e.message) || e)}</div>`;
     }
   }
 
@@ -2243,9 +2245,10 @@ import * as Modals from './modalManager.js';
     const t = (text || '').trim();
     if (!t) return '';
     // If it already contains a formatting/structural HTML tag, it's a saved
-    // WYSIWYG body — use it verbatim. (Checking a leading '<' isn't enough: a
+    // WYSIWYG body — keep the HTML, but clean it: a
+    // reply quotes what the sender wrote. (Checking a leading '<' isn't enough: a
     // rich body often starts with plain text, e.g. "Hi <b>there</b>".)
-    if (/<\/?(b|i|u|s|strong|em|del|strike|a|p|div|br|ul|ol|li|h[1-3]|blockquote|span|code|pre)\b[^>]*>/i.test(t)) return t;
+    if (/<\/?(b|i|u|s|strong|em|del|strike|a|p|div|br|ul|ol|li|h[1-3]|blockquote|span|code|pre)\b[^>]*>/i.test(t)) return _sanitizeHtml(t);
     // Email body: keep author-typed `:shortcode:` text literal. Issue #345
     // (shortcode → emoji) is scoped to chat; do not rewrite colons in mail.
     try { return markdownModule.mdToHtml(text, { shortcodes: false }); }
@@ -2911,7 +2914,7 @@ import * as Modals from './modalManager.js';
           </div>
           <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;">
             <button class="memory-toolbar-btn" id="att-warn-cancel">Go back</button>
-            <button class="memory-toolbar-btn" id="att-warn-send" style="background:var(--accent-primary,var(--red));color:#fff;border-color:var(--accent-primary,var(--red));">Send anyway</button>
+            <button class="memory-toolbar-btn" id="att-warn-send" style="background:var(--accent-primary,var(--red));color:var(--on-accent,#fff);border-color:var(--accent-primary,var(--red));">Send anyway</button>
           </div>
         </div>
       `;
@@ -7674,7 +7677,7 @@ import * as Modals from './modalManager.js';
   }
 
   function _esc(s) {
-    return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    return uiModule.esc(String(s ?? ''));
   }
 
   /** Accept a suggestion — apply the edit */
@@ -8659,7 +8662,7 @@ import * as Modals from './modalManager.js';
         outputPanel.innerHTML = '<pre class="doc-run-error">No data — CSV is empty or unparseable.</pre>';
         return;
       } else {
-        const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const esc = s => uiModule.esc(String(s ?? ''));
         const colCount = Math.max(...rows.map(r => r.length));
         let html = '<div class="csv-table-wrap"><table class="csv-table"><thead><tr>';
         for (let j = 0; j < colCount; j++) {
@@ -9480,7 +9483,7 @@ import * as Modals from './modalManager.js';
     return parts.join('<br>');
   }
   function _escHtml(s) {
-    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return uiModule.esc(String(s ?? ''));
   }
 
   /** Load version history list */
@@ -9507,9 +9510,9 @@ import * as Modals from './modalManager.js';
         <div class="doc-version-item" data-version="${v.version_number}">
           <div class="doc-version-info">
             <span class="doc-version-num">v${v.version_number}</span>
-            ${i === 0 ? '<span class="doc-version-latest">latest</span>' : `<span class="doc-version-source">${v.source}</span><span class="doc-version-time">${v.created_at ? new Date(v.created_at).toLocaleString() : ''}</span>`}
+            ${i === 0 ? '<span class="doc-version-latest">latest</span>' : `<span class="doc-version-source">${_esc(v.source)}</span><span class="doc-version-time">${v.created_at ? new Date(v.created_at).toLocaleString() : ''}</span>`}
           </div>
-          ${v.summary ? `<div class="doc-version-summary">${v.summary}</div>` : ''}
+          ${v.summary ? `<div class="doc-version-summary">${_esc(v.summary)}</div>` : ''}
           ${diffs[i] ? `<div class="doc-version-diff">${diffs[i]}</div>` : ''}
           ${i > 0 ? `<button class="doc-version-restore" data-version="${v.version_number}">Restore</button>` : ''}
         </div>

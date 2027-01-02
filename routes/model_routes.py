@@ -1675,6 +1675,17 @@ def setup_model_routes(model_discovery):
             "category": _classify_endpoint(base_url, requested_kind),
         }
 
+    @router.post("/model-endpoints/detect-ollama")
+    def detect_ollama(request: Request):
+        """"Find models on this computer": register the local Ollama server."""
+        require_admin(request)
+        from src.ollama_autodetect import register_local_ollama
+        result = register_local_ollama()
+        if result["found"]:
+            _invalidate_models_cache()
+            _local_probe_cache["data"] = None
+        return result
+
     @router.post("/model-endpoints/test")
     def test_model_endpoint(
         request: Request,

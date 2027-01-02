@@ -30,7 +30,7 @@ let _max = 16;
 const _S = new Map();
 
 const _el = (id) => document.getElementById(id);
-const _esc = (s) => (s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const _esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const _api = (p, o) => fetch(p, Object.assign({ credentials: 'same-origin' }, o || {}));
 const _base = (p) => (p || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop() || '';
 const _ago = (ts) => { const s = Math.max(0, Math.floor(Date.now() / 1000) - (ts || 0)); return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : Math.floor(s / 86400) + 'd'; };
@@ -107,7 +107,7 @@ async function _renderBoard() {
   if (loadFailed) {
     const err = document.createElement('div');
     err.style.cssText = 'grid-column:1/-1;opacity:.7;font-size:13px;padding:10px;';
-    err.innerHTML = 'Could not load your windows (is the server up?). <a href="#" id="code-retry" style="color:var(--red,#FF5758);">Retry</a>';
+    err.innerHTML = 'Could not load your windows (is the server up?). <a href="#" id="code-retry" style="color:var(--red,#14D4BE);">Retry</a>';
     grid.appendChild(err);
     const rt = _el('code-retry');
     if (rt) rt.addEventListener('click', (e) => { e.preventDefault(); _renderBoard(); });
@@ -140,7 +140,7 @@ function _tile(s) {
   const m = s.meta;
   const t = document.createElement('div');
   t.style.cssText = 'border:1px solid var(--border,#333);border-radius:10px;padding:10px;min-height:110px;display:flex;flex-direction:column;gap:5px;cursor:pointer;position:relative;transition:.12s;';
-  t.addEventListener('mouseenter', () => { t.style.borderColor = 'var(--red,#FF5758)'; });
+  t.addEventListener('mouseenter', () => { t.style.borderColor = 'var(--red,#14D4BE)'; });
   t.addEventListener('mouseleave', () => { t.style.borderColor = 'var(--border,#333)'; });
   const _isRunning = s.busy || (s.meta && s.meta.running);  // server truth survives reload
   const running = _isRunning ? '<span style="color:#2ecc71;font-size:10px;font-weight:700;">▶ running</span>' : '';
@@ -215,10 +215,10 @@ function _renderSession() {
         <div id="code-modes" style="display:flex;gap:3px;flex-wrap:wrap;">
           ${_MODES.map(m => `<button class="code-mode-btn" data-mode="${m.id}" title="${m.hint}"
             style="font-size:11px;padding:2px 9px;border-radius:7px;cursor:pointer;border:1px solid var(--border);
-            background:${_mode === m.id ? 'var(--red,#FF5758)' : 'transparent'};
+            background:${_mode === m.id ? 'var(--red,#14D4BE)' : 'transparent'};
             color:${_mode === m.id ? '#fff' : 'var(--fg)'};">${m.label}</button>`).join('')}
         </div>
-        <span id="code-running" style="font-size:12px;font-weight:600;color:var(--red,#FF5758);display:none;align-items:center;gap:6px;"></span>
+        <span id="code-running" style="font-size:12px;font-weight:600;color:var(--red,#14D4BE);display:none;align-items:center;gap:6px;"></span>
         <span style="flex:1;"></span>
         <span id="code-status" style="font-size:11px;opacity:.6;"></span>
       </div>
@@ -242,7 +242,7 @@ function _renderSession() {
       try { localStorage.setItem('ody-code-mode', _mode); } catch (e) {}
       _el('code-modes').querySelectorAll('.code-mode-btn').forEach((b) => {
         const on = b.dataset.mode === _mode;
-        b.style.background = on ? 'var(--red,#FF5758)' : 'transparent';
+        b.style.background = on ? 'var(--red,#14D4BE)' : 'transparent';
         b.style.color = on ? '#fff' : 'var(--fg)';
       });
       const h = _el('code-mode-hint'); const m = _MODES.find((x) => x.id === _mode);
@@ -309,7 +309,7 @@ function _ensureRunStyle() {
   const st = document.createElement('style');
   st.id = 'code-run-style';
   st.textContent = '@keyframes codeRunPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}'
-    + '.code-run-dot{width:9px;height:9px;border-radius:50%;background:var(--red,#FF5758);display:inline-block;animation:codeRunPulse 1s ease-in-out infinite;}';
+    + '.code-run-dot{width:9px;height:9px;border-radius:50%;background:var(--red,#14D4BE);display:inline-block;animation:codeRunPulse 1s ease-in-out infinite;}';
   document.head.appendChild(st);
 }
 

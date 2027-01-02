@@ -433,7 +433,7 @@ Vendored in `static/lib/`:
 | [highlight.js](https://github.com/highlightjs/highlight.js) **v11.9.0** | Code syntax highlighting | BSD-3-Clause (© 2006 Ivan Sagalaev) | [`licenses/highlightjs-BSD3.txt`](licenses/highlightjs-BSD3.txt) |
 | [SheetJS / xlsx](https://github.com/SheetJS/sheetjs) **v0.20.3** (`xlsx.full.min.js`, from cdn.sheetjs.com) | Spreadsheet (`.xlsx`) read/write; the `full` build inlines SheetJS's own js-codepage (cptable 1.15.0), js-cfb and SSF | Apache-2.0 (© 2013-present SheetJS LLC) | [`licenses/xlsx-SheetJS-Apache-2.0.txt`](licenses/xlsx-SheetJS-Apache-2.0.txt) |
 | [docx](https://github.com/dolanmiu/docx) **v8.5.0** (`docx.umd.min.js`) | Generate `.docx` documents | MIT (© 2016 Dolan) | [`licenses/docx-MIT-LICENSE.txt`](licenses/docx-MIT-LICENSE.txt) |
-| [mammoth.js](https://github.com/mwilliamson/mammoth.js) **v1.8.0** (`mammoth.browser.min.js`) | Convert `.docx` → HTML | BSD-2-Clause (© 2013 Michael Williamson) | [`licenses/mammothjs-BSD2.txt`](licenses/mammothjs-BSD2.txt) |
+| [mammoth.js](https://github.com/mwilliamson/mammoth.js) **v1.13.1** (`mammoth.browser.js`) | Convert `.docx` → HTML | BSD-2-Clause (© 2013 Michael Williamson) | [`licenses/mammothjs-BSD2.txt`](licenses/mammothjs-BSD2.txt) |
 | [html2pdf.js](https://github.com/eKoopmans/html2pdf.js) **~0.10.2** (`html2pdf.bundle.min.js`) | HTML → PDF export | MIT (© Erik Koopmans) — bundle contents are **not** all MIT, see below | [`licenses/html2pdfjs-MIT-LICENSE.txt`](licenses/html2pdfjs-MIT-LICENSE.txt) + [`licenses/html2pdf-bundle-LICENSE.txt`](licenses/html2pdf-bundle-LICENSE.txt) |
 | [node-qrcode](https://github.com/soldair/node-qrcode) (`qrcode.min.js`) | QR-code rendering (2FA setup) | MIT (© 2012 Ryan Day) | [`licenses/node-qrcode-MIT-LICENSE.txt`](licenses/node-qrcode-MIT-LICENSE.txt) |
 
@@ -453,10 +453,10 @@ licence files listed.
 
 | Library | Bundled inside | License | Text |
 |---|---|---|---|
-| [JSZip](https://github.com/Stuk/jszip) **v3.10.1** | `docx.umd.min.js`, `mammoth.browser.min.js` | **MIT OR GPL-3.0-or-later — used under MIT** | [`licenses/jszip-MIT-LICENSE.txt`](licenses/jszip-MIT-LICENSE.txt) |
-| [pako](https://github.com/nodeca/pako) | `docx.umd.min.js`, `mammoth.browser.min.js` (via JSZip) | MIT AND Zlib (© 2014-2017 Vitaly Puzrin, Andrei Tuputcyn; zlib sources © Jean-loup Gailly, Mark Adler) | [`licenses/pako-MIT-Zlib.txt`](licenses/pako-MIT-Zlib.txt) |
+| [JSZip](https://github.com/Stuk/jszip) **v3.10.1** (3.7.1 in mammoth) | `docx.umd.min.js`, `mammoth.browser.js` | **MIT OR GPL-3.0-or-later — used under MIT** | [`licenses/jszip-MIT-LICENSE.txt`](licenses/jszip-MIT-LICENSE.txt) |
+| [pako](https://github.com/nodeca/pako) | `docx.umd.min.js`, `mammoth.browser.js` (via JSZip) | MIT AND Zlib (© 2014-2017 Vitaly Puzrin, Andrei Tuputcyn; zlib sources © Jean-loup Gailly, Mark Adler) | [`licenses/pako-MIT-Zlib.txt`](licenses/pako-MIT-Zlib.txt) |
 | readable-stream, buffer, ieee754, inherits | `docx.umd.min.js` | MIT / MIT / **BSD-3-Clause** / **ISC** | [`licenses/docx-MIT-LICENSE.txt`](licenses/docx-MIT-LICENSE.txt) |
-| underscore 1.13.1, bluebird, @xmldom/xmldom, xmlbuilder, lop, option, dingbat-to-unicode, base64-js, readable-stream, set-immediate-shim, lie, immediate, buffer, ieee754, isarray, inherits | `mammoth.browser.min.js` | MIT, except lop/option/dingbat-to-unicode (**BSD-2-Clause**), ieee754 (**BSD-3-Clause**) and inherits (**ISC**) | [`licenses/mammothjs-BSD2.txt`](licenses/mammothjs-BSD2.txt) |
+| underscore 1.13.1, @xmldom/xmldom, xmlbuilder, lop, option, dingbat-to-unicode, base64-js, buffer, ieee754, isarray, process | `mammoth.browser.js` | MIT, except lop/option/dingbat-to-unicode (**BSD-2-Clause**), ieee754 (**BSD-3-Clause**) | [`licenses/mammothjs-BSD2.txt`](licenses/mammothjs-BSD2.txt) |
 | jsPDF, html2canvas, canvg, **DOMPurify 2.3.0**, core-js / core-js-pure, @babel/runtime-corejs3, regenerator-runtime, es6-promise, fflate, omggif, performance-now, raf, rgbcolor, stackblur-canvas, svg-pathdata, **tslib** | `html2pdf.bundle.min.js` | Mostly MIT; **DOMPurify is MPL-2.0 OR Apache-2.0**, **tslib is 0BSD**, and jsPDF contains BSD-3-Clause code from Adobe Systems Incorporated and Dominik Homberger | [`licenses/html2pdf-bundle-LICENSE.txt`](licenses/html2pdf-bundle-LICENSE.txt) |
 | [dijkstrajs](https://github.com/tcort/dijkstrajs) | `qrcode.min.js` | MIT (© 2008 Wyatt Baldwin) | [`licenses/node-qrcode-MIT-LICENSE.txt`](licenses/node-qrcode-MIT-LICENSE.txt) |
 | Modernizr 3.0.0pre (Custom Build) | `react-dom.production.min.js` | MIT (The Modernizr Team) | [`licenses/react-MIT-LICENSE.txt`](licenses/react-MIT-LICENSE.txt) |
@@ -876,14 +876,14 @@ none of them; their licences do not bind this codebase, but they deserve credit:
   notices; Firefox — MPL-2.0; WebKit — BSD / LGPL-2.1) land in your own
   npm/Playwright caches and are not distributed with MyPaiOS. *(The `@latest`
   tag is unpinned.)*
-- Anthropic **Claude Code** (`claude`), OpenAI **Codex CLI** (`codex`) and
-  Google **Gemini CLI** (`gemini`) — shelled out to by
-  `routes/cli_llm_routes.py` for the `claude-cli` / `codex-cli` / `gemini-cli`
-  models, so your own subscription answers the chat. Claude Code is proprietary;
-  Codex CLI and Gemini CLI are Apache-2.0 *(asserted from the upstream projects,
-  not re-verified here)*. MyPaiOS never sees or stores credentials for them —
-  each CLI keeps its own login. **Using a personal subscription as a backend for
-  another application is governed by that vendor's terms**; check yours.
+- OpenAI **Codex CLI** (`codex`) — shelled out to by
+  `routes/cli_llm_routes.py` for the `codex-cli` model, so your own login
+  answers the chat. Apache-2.0 *(asserted from the upstream project, not
+  re-verified here)*. MyPaiOS never sees or stores credentials for it — the CLI
+  keeps its own login. **Using a personal subscription as a backend for another
+  application is governed by that vendor's terms**; check yours. Claude Code and
+  Gemini CLI were offered the same way until December 2026 and were removed
+  because of their vendors' terms; use an API key for both.
 
 ## External services and APIs (your keys, your accounts)
 

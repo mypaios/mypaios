@@ -389,6 +389,11 @@ function _eventsForDay(dateStr) {
   });
 }
 
+// Colors are free text in the API: let only real colors into a style.
+function _cssColor(c, fallback = 'var(--accent)') {
+  return /^(#[0-9a-f]{3,8}|[a-z]+|var\(--[\w-]+(,\s*#[0-9a-f]{3,8})?\)|(rgb|hsl)a?\([\d\s.,%/]+\))$/i.test(String(c || '')) ? c : fallback;
+}
+
 function _calColor(ev) {
   // Custom bg-image colors fall back to the parent calendar's solid hex
   // in spots that need a plain color (dots, multi-day bars, week tile
@@ -396,11 +401,11 @@ function _calColor(ev) {
   // makes sense (event-item rows).
   if (_isCalBgImage(ev.color)) {
     const c = _calendars.find(c => c.href === ev.calendar_href);
-    return c?.color || 'var(--accent)';
+    return _cssColor(c?.color);
   }
-  if (ev.color && !ev.color.startsWith('<')) return ev.color;
+  if (ev.color && _cssColor(ev.color, '')) return ev.color;
   const c = _calendars.find(c => c.href === ev.calendar_href);
-  return c?.color || 'var(--accent)';
+  return _cssColor(c?.color);
 }
 
 function _calEventFg(ev) {
@@ -844,7 +849,7 @@ function _headerHTML() {
       placeholder=" "
       autocomplete="off"
     />
-    <span class="cal-quickadd-hint" id="cal-quickadd-hint" aria-hidden="true"><span class="qa-hint-accent">Quick add</span> — return home to Ithaca 1pm tmrw <svg class="qa-hint-enter" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></span>
+    <span class="cal-quickadd-hint" id="cal-quickadd-hint" aria-hidden="true"><span class="qa-hint-accent">Quick add</span> — lunch with Sam 1pm tmrw <svg class="qa-hint-enter" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></span>
     <span class="cal-quickadd-status" id="cal-quickadd-status"></span>
   </div>`;
 }
@@ -856,7 +861,7 @@ function _filtersData() {
     calFilters = _calendars.map(c => {
       const off = _hiddenCals.has(c.href);
       return `<label class="cal-filter-item${off ? ' cal-filter-off' : ''}" data-href="${_e(c.href)}">
-        <span class="cal-filter-dot" style="background:${c.color}"></span>${_e(c.name)}</label>`;
+        <span class="cal-filter-dot" style="background:${_cssColor(c.color)}"></span>${_e(c.name)}</label>`;
     }).join('');
   }
   const presentTypes = new Set(_events.map(e => e.event_type).filter(Boolean));
@@ -982,7 +987,7 @@ async function _renderMonth() {
           const _impMark = ev.importance === 'critical' ? '<span style="color:var(--red);margin-right:2px" title="critical">!!</span>'
                          : ev.importance === 'high' ? '<span style="color:var(--orange,#e5a33a);margin-right:2px" title="high">!</span>' : '';
           const _typeBadge = ev.event_type ? `<span class="cal-event-type-badge" data-type="${_e(ev.event_type)}" title="${_e(ev.event_type)}"></span>` : '';
-          h += `<div class="cal-event-row" draggable="true" data-uid="${_e(ev.uid)}" title="${_e(ev.summary)}${ev.event_type ? ' · ' + ev.event_type : ''}${ev.importance && ev.importance !== 'normal' ? ' · ' + ev.importance : ''}">
+          h += `<div class="cal-event-row" draggable="true" data-uid="${_e(ev.uid)}" title="${_e(ev.summary)}${ev.event_type ? ' · ' + _e(ev.event_type) : ''}${ev.importance && ev.importance !== 'normal' ? ' · ' + _e(ev.importance) : ''}">
             <span class="cal-event-row-dot" style="background:${_calColor(ev)}"></span>
             ${_typeBadge}
             ${t ? `<span class="cal-event-row-time">${t}</span>` : ''}
@@ -2439,7 +2444,7 @@ async function _showCalSettings() {
           <div id="cal-settings-list" style="display:flex;flex-direction:column;gap:4px;">
             ${cals.map(c => `
               <div class="cal-settings-row" data-id="${_e(c.href)}" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;background:color-mix(in srgb, var(--fg) 4%, transparent);">
-                <input type="color" value="${c.color || '#5b8abf'}" class="cal-s-color" style="width:24px;height:24px;border:none;background:none;cursor:pointer;padding:0;border-radius:50%;overflow:hidden;" />
+                <input type="color" value="${_cssColor(c.color, '#5b8abf')}" class="cal-s-color" style="width:24px;height:24px;border:none;background:none;cursor:pointer;padding:0;border-radius:50%;overflow:hidden;" />
                 <input type="text" value="${_e(c.name)}" class="cal-s-name" style="flex:1;background:none;border:1px solid var(--border);border-radius:4px;padding:3px 6px;color:var(--fg);font-size:12px;" />
                 <button class="cal-s-del" title="Delete calendar" style="background:none;border:none;color:var(--accent, var(--red));opacity:0.75;cursor:pointer;padding:2px;display:flex;position:relative;top:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
               </div>
@@ -3215,17 +3220,19 @@ function _fmtTime(s) {
   }
   return s.slice(11, 16);
 }
-function _e(s) { return uiModule.esc ? uiModule.esc(s || '') : (s || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function _e(s) { return uiModule.esc(String(s ?? '')); }
 
 // Linkify a location string: URLs become clickable, plain addresses get a Maps link.
 function _locHTML(loc) {
   if (!loc) return '';
-  const urlRe = /(https?:\/\/[^\s]+)/gi;
-  if (urlRe.test(loc)) {
-    return loc.replace(urlRe, (url) => {
-      const safe = _e(url);
-      return `<a href="${safe}" target="_blank" rel="noopener" onclick="event.stopPropagation();">${safe}</a>`;
-    }).replace(/\n/g, '<br>');
+  const parts = String(loc).split(/(https?:\/\/[^\s]+)/i);
+  if (parts.length > 1) {
+    // Every second part is a URL. Invitations come from other people, so the
+    // text around it is escaped too.
+    return String(loc).split(/(https?:\/\/[^\s]+)/gi).map((part, i) => {
+      const safe = _e(part);
+      return i % 2 ? `<a href="${safe}" target="_blank" rel="noopener" onclick="event.stopPropagation();">${safe}</a>` : safe;
+    }).join('').replace(/\n/g, '<br>');
   }
   // No URL — link the whole thing to OpenStreetMap.
   const mapUrl = 'https://www.openstreetmap.org/search?query=' + encodeURIComponent(loc);

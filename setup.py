@@ -114,8 +114,14 @@ def create_default_admin():
         else:
             print(f"  [ok] Initial admin user created ({username})")
             if not os.getenv("PAIOS_ADMIN_PASSWORD"):
-                print(f"        Temporary password: {password}")
-                print(f"        ** Change it after first login. Set PAIOS_ADMIN_PASSWORD to choose your own. **")
+                # Terminal output ends up in `docker logs` and CI logs, so the
+                # password goes to a file only this user can read.
+                first_login = os.path.join(DATA_DIR, "first-login-password.txt")
+                fd = os.open(first_login, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    f.write(password + "\n")
+                print(f"        The first-login password is in: {first_login}")
+                print("        The file is removed when you change the password in Settings.")
         return "created"
     except ImportError:
         print("  [warn] bcrypt not installed — skipping admin user creation")
